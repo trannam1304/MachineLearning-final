@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Office temp lock files
+~$*.docx
+~$*.doc
+
+# Jupyter & ML artifacts
+.ipynb_checkpoints/
+logs/
+tb_logs/
+*.h5
+*.hdf5
+*.keras
+*.ckpt
+*.onnx
+*.pt
+*.pth
+
+# Datasets & data folders (keep folder structure via .gitkeep)
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# Tabular, dataset & serialized data files
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.xlsm
+*.parquet
+*.feather
+*.arff
+*.dat
+*.db
+*.sqlite
+*.sqlite3
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.joblib
+
+# Compressed archives (datasets, submission bundles)
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+!.gitkeep
