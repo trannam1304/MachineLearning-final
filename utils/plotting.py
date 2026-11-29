@@ -150,10 +150,20 @@ def plot_validation_comparison(
         val_loss = hist["val_loss"]
         epochs = np.arange(1, len(val_loss) + 1)
         color = CONFIG_COLORS[idx % len(CONFIG_COLORS)]
+        start = min(30, max(0, len(val_loss) // 10))
 
-        ax_full.plot(epochs, val_loss, label=label, color=color, linewidth=1.8)
-        start = min(20, max(0, len(val_loss) // 10))
-        ax_zoom.plot(epochs[start:], val_loss[start:], label=label, color=color, linewidth=1.8)
+        # Keep Baseline semi-transparent wider line beneath dashed Early Stopping so both remain visible
+        if idx == 0:
+            lw, ls, al, zo = 2.3, "-", 0.55, 2
+        elif idx == 1:
+            lw, ls, al, zo = 1.6, "--", 0.90, 4
+        elif idx == 2:
+            lw, ls, al, zo = 1.6, "-", 0.80, 3
+        else:
+            lw, ls, al, zo = 1.5, "-.", 0.85, 5
+
+        ax_full.plot(epochs, val_loss, label=label, color=color, linewidth=lw, linestyle=ls, alpha=al, zorder=zo)
+        ax_zoom.plot(epochs[start:], val_loss[start:], label=label, color=color, linewidth=lw, linestyle=ls, alpha=al, zorder=zo)
 
     ax_full.set_title("Full Validation Curves", fontsize=11, fontweight="bold")
     ax_zoom.set_title("Zoomed Convergence Region", fontsize=11, fontweight="bold")
@@ -163,7 +173,7 @@ def plot_validation_comparison(
         ax.set_ylabel("Validation MSE Loss", fontsize=11)
         ax.tick_params(axis="both", labelsize=10)
         ax.grid(True, linestyle="--", alpha=0.4)
-        ax.legend(fontsize=9.5, loc="best")
+        ax.legend(fontsize=9.0, loc="best")
 
     fig.suptitle(title, fontsize=13, fontweight="bold", y=1.02)
     fig.tight_layout()
@@ -218,6 +228,128 @@ def plot_prediction_scatter(
     ax.grid(True, linestyle="--", alpha=0.4)
     ax.legend(fontsize=10, loc="best")
 
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_prediction_comparison(
+    y_true: np.ndarray,
+    baseline_pred: np.ndarray,
+    es_pred: np.ndarray,
+    best_pred: np.ndarray,
+    best_label: str,
+    save_path: str | Path,
+    dpi: int = DEFAULT_DPI,
+) -> Path:
+    """Compare Test Predictions against FNN Baseline using equal-size translucent circle dots.
+
+    Creates a two-panel scatter figure:
+      - Left panel: (i) FNN Baseline vs. (ii) FNN + Early Stopping
+      - Right panel: (i) FNN Baseline vs. Best Model ((iii) FNN + L2 Regularization)
+    Baseline uses lighter sky-blue circle dots and the compared model uses equal-size
+    darker crimson translucent dots so overlapping and shifted samples are both clearly visible.
+    """
+    apply_plot_style()
+    out_path = Path(save_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    y_t = np.asarray(y_true, dtype=np.float64).ravel()
+    b_p = np.asarray(baseline_pred, dtype=np.float64).ravel()
+    e_p = np.asarray(es_pred, dtype=np.float64).ravel()
+    best_p = np.asarray(best_pred, dtype=np.float64).ravel()
+
+    base_mse = float(np.mean((b_p - y_t) ** 2))
+    base_rmse = float(np.sqrt(base_mse))
+    es_mse = float(np.mean((e_p - y_t) ** 2))
+    es_rmse = float(np.sqrt(es_mse))
+    best_mse = float(np.mean((best_p - y_t) ** 2))
+    best_rmse = float(np.sqrt(best_mse))
+
+    min_val = float(min(y_t.min(), b_p.min(), e_p.min(), best_p.min()))
+    max_val = float(max(y_t.max(), b_p.max(), e_p.max(), best_p.max()))
+    pad = 2.0
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.4), sharex=True, sharey=True)
+
+    comparisons = [
+        (
+            axes[0],
+            e_p,
+            f"(ii) FNN + Early Stopping (RMSE = {es_rmse:.2f})",
+            "(i) FNN Baseline vs. (ii) Early Stopping",
+            f"Baseline RMSE: {base_rmse:.2f} MPa\nEarly Stopping: {es_rmse:.2f} MPa (+{es_rmse - base_rmse:.2f})",
+        ),
+        (
+            axes[1],
+            best_p,
+            f"{best_label} [Best] (RMSE = {best_rmse:.2f})",
+            f"(i) FNN Baseline vs. {best_label}",
+            f"Baseline RMSE: {base_rmse:.2f} MPa\n{best_label.split(') ')[-1]}: {best_rmse:.2f} MPa ({(best_rmse - base_rmse) / base_rmse * 100:.2f}%)",
+        ),
+    ]
+
+    dot_size = 46
+    for ax, comp_p, comp_leg, sub_title, badge_txt in comparisons:
+        ax.plot(
+            [min_val - pad, max_val + pad],
+            [min_val - pad, max_val + pad],
+            color="#475569",
+            linestyle="--",
+            linewidth=1.4,
+            label="Ideal (y = y_hat)",
+            zorder=2,
+        )
+        # Equal-size circle dots: Baseline lighter sky-blue, compared model darker crimson translucent
+        ax.scatter(
+            y_t,
+            b_p,
+            s=dot_size,
+            color="#38BDF8",
+            alpha=0.72,
+            edgecolors="#0284C7",
+            linewidths=0.45,
+            label=f"(i) FNN Baseline (RMSE = {base_rmse:.2f})",
+            zorder=3,
+        )
+        ax.scatter(
+            y_t,
+            comp_p,
+            s=dot_size,
+            color="#DC2626",
+            alpha=0.52,
+            edgecolors="none",
+            label=comp_leg,
+            zorder=4,
+        )
+
+        ax.text(
+            0.97,
+            0.05,
+            badge_txt,
+            transform=ax.transAxes,
+            ha="right",
+            va="bottom",
+            fontsize=9.0,
+            bbox={"boxstyle": "round,pad=0.4", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1", "alpha": 0.92},
+            zorder=5,
+        )
+        ax.set_title(sub_title, fontsize=11, fontweight="bold")
+        ax.set_xlabel("Actual Compressive Strength (MPa)", fontsize=11)
+        ax.tick_params(axis="both", labelsize=10)
+        ax.set_xlim(min_val - pad, max_val + pad)
+        ax.set_ylim(min_val - pad, max_val + pad)
+        ax.grid(True, linestyle="--", alpha=0.4)
+        ax.legend(fontsize=8.6, loc="upper left")
+
+    axes[0].set_ylabel("Predicted Compressive Strength (MPa)", fontsize=11)
+    fig.suptitle(
+        "Test Predictions Comparison Against FNN Baseline (155 Test Samples)",
+        fontsize=13,
+        fontweight="bold",
+        y=1.01,
+    )
     fig.tight_layout()
     fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
     plt.close(fig)

@@ -161,8 +161,7 @@ python run_q1.py
 
 - Biểu đồ 300 DPI (`outputs/figures/`):
   - `q1_config1_baseline_loss.png`, `q1_config2_early_stopping_loss.png`, `q1_config3_l2_loss.png`, `q1_config4_es_l2_loss.png`
-  - `q1_config1_baseline_pred.png`, `q1_config2_early_stopping_pred.png`, `q1_config3_l2_pred.png`, `q1_config4_es_l2_pred.png`
-  - `q1_validation_comparison.png`, `q1_metrics_comparison.png`
+  - `q1_validation_comparison.png`, `q1_metrics_comparison.png`, `q1_pred_comparison.png`
 
 ---
 

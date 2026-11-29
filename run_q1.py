@@ -21,7 +21,7 @@ from src.q1_fnn.fnn_model import FeedforwardNN
 from src.q1_fnn.metrics import compute_regression_metrics
 from utils.plotting import (
     plot_learning_curve,
-    plot_prediction_scatter,
+    plot_prediction_comparison,
     plot_q1_metrics_comparison,
     plot_validation_comparison,
 )
@@ -106,6 +106,7 @@ def main() -> None:
 
     results: list[dict[str, object]] = []
     histories: dict[str, dict[str, list[float]]] = {}
+    test_preds: dict[str, object] = {}
 
     for exp in experiments:
         use_es = bool(exp["use_es"])
@@ -160,12 +161,20 @@ def main() -> None:
             dpi=DEFAULT_DPI,
         )
 
-        y_test_pred = model.predict(data["X_test"])
-        plot_prediction_scatter(
+        test_preds[label] = model.predict(data["X_test"])
+
+    if (
+        "(i) FNN Baseline" in test_preds
+        and "(ii) FNN + Early Stopping" in test_preds
+        and "(iii) FNN + L2 Regularization" in test_preds
+    ):
+        plot_prediction_comparison(
             y_true=data["y_test"],
-            y_pred=y_test_pred,
-            title=f"Test Predictions - {label}",
-            save_path=FIGURES_DIR / f"q1_{key}_pred.png",
+            baseline_pred=test_preds["(i) FNN Baseline"],
+            es_pred=test_preds["(ii) FNN + Early Stopping"],
+            best_pred=test_preds["(iii) FNN + L2 Regularization"],
+            best_label="(iii) FNN + L2 Regularization",
+            save_path=FIGURES_DIR / "q1_pred_comparison.png",
             dpi=DEFAULT_DPI,
         )
 

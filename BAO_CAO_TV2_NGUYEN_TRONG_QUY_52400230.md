@@ -80,9 +80,9 @@ $$g_{\text{ReLU}}(z) = \max(0, z), \quad g'_{\text{ReLU}}(z) = \begin{cases} 1 &
 
 Bên cạnh ReLU, mạng cũng có thể sử dụng hàm kích hoạt **Tanh** hoặc **Sigmoid** ở tầng ẩn tùy cấu hình:
 
-$$g_{\text{tanh}}(z) = \frac{e^z - e^{-z}}{e^z + e^{-z}}, \quad g'_{\text{tanh}}(z) = 1 - \left(g_{\text{tanh}}(z)\right)^2 \quad (1.7\text{a})$$
+$$g_{\text{tanh}}(z) = \frac{e^z - e^{-z}}{e^z + e^{-z}}, \quad g'_{\text{tanh}}(z) = 1 - \left(g_{\text{tanh}}(z)\right)^2 \quad (1.7a)$$
 
-$$g_{\text{sigmoid}}(z) = \frac{1}{1 + e^{-z}}, \quad g'_{\text{sigmoid}}(z) = g_{\text{sigmoid}}(z)\left(1 - g_{\text{sigmoid}}(z)\right) \quad (1.7\text{b})$$
+$$g_{\text{sigmoid}}(z) = \frac{1}{1 + e^{-z}}, \quad g'_{\text{sigmoid}}(z) = g_{\text{sigmoid}}(z)\left(1 - g_{\text{sigmoid}}(z)\right) \quad (1.7b)$$
 
 Tại tầng đầu ra cuối cùng ($l = L$, với $n_L = 1$), do sử dụng hàm kích hoạt tuyến tính $g^{[L]}(z) = z$ (có đạo hàm $g'^{[L]}(z) = 1$ tại mọi điểm), giá trị dự đoán hồi quy $\hat{y}$ của mô hình được xác định bởi:
 
@@ -98,9 +98,9 @@ $$\text{MSE}(y, \hat{y}) = \frac{1}{m} \sum_{i=1}^{m} \left(\hat{y}^{(i)} - y^{(
 
 Trong lý thuyết tối ưu hóa mạng nơ-ron, hàm mất mát huấn luyện $\mathcal{L}_{\text{MSE}}$ thường được nhân thêm hằng số dương $\frac{1}{2}$ (tức hệ số $\frac{1}{2m}$) để triệt tiêu thừa số $2$ sinh ra khi lấy đạo hàm bậc hai, hoặc giữ nguyên hệ số $\frac{1}{m}$ theo đúng định nghĩa thống kê (1.9). Cụ thể:
 - **Dạng chuẩn thống kê (Dạng A):**
-  $$\mathcal{L}_{\text{MSE}}(W, b) = \frac{1}{m} \sum_{i=1}^{m} \left(\hat{y}^{(i)} - y^{(i)}\right)^2 \quad (1.10\text{a})$$
+  $$\mathcal{L}_{\text{MSE}}(W, b) = \frac{1}{m} \sum_{i=1}^{m} \left(\hat{y}^{(i)} - y^{(i)}\right)^2 \quad (1.10a)$$
 - **Dạng chuẩn hóa đạo hàm $\frac{1}{2m}$ (Dạng B):**
-  $$\mathcal{L}_{\text{MSE}}(W, b) = \frac{1}{2m} \sum_{i=1}^{m} \left(\hat{y}^{(i)} - y^{(i)}\right)^2 \quad (1.10\text{b})$$
+  $$\mathcal{L}_{\text{MSE}}(W, b) = \frac{1}{2m} \sum_{i=1}^{m} \left(\hat{y}^{(i)} - y^{(i)}\right)^2 \quad (1.10b)$$
 
 Hai dạng trên hoàn toàn tương đương về mặt cực trị toán học (có cùng điểm cực tiểu toàn cục/cục bộ và chỉ khác nhau một hằng số tỷ lệ $2$ trong tốc độ học $\eta$). Trong mục chứng minh dưới đây, chúng tôi trình bày đầy đủ công thức đạo hàm cho cả hai quy ước hệ số để đảm bảo tính chặt chẽ và khớp trực tiếp với cài đặt trong chương trình.
 
@@ -124,9 +124,9 @@ $$\delta_{i,1}^{[L]} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial Z_{i,1}
 
 Do tầng đầu ra của bài toán hồi quy dùng hàm kích hoạt tuyến tính $A_{i,1}^{[L]} = Z_{i,1}^{[L]}$ nên $\frac{\partial A_{i,1}^{[L]}}{\partial Z_{i,1}^{[L]}} = g'^{[L]}\left(Z_{i,1}^{[L]}\right) = 1$. Khi lấy đạo hàm của $\mathcal{L}_{\text{MSE}}$ theo $A_{i,1}^{[L]} = \hat{y}^{(i)}$:
 - Nếu dùng quy ước $\mathcal{L}_{\text{MSE}} = \frac{1}{m} \sum_{i=1}^{m} (\hat{y}^{(i)} - y^{(i)})^2$ (Dạng 1.10a):
-  $$\delta_{i,1}^{[L]} = \frac{2}{m}\left(\hat{y}^{(i)} - y^{(i)}\right) \implies \delta^{[L]} = \frac{2}{m}\left(A^{[L]} - y\right) = \frac{2}{m}\left(\hat{y} - y\right) \in \mathbb{R}^{m \times 1} \quad (1.13\text{a})$$
+  $$\delta_{i,1}^{[L]} = \frac{2}{m}\left(\hat{y}^{(i)} - y^{(i)}\right) \implies \delta^{[L]} = \frac{2}{m}\left(A^{[L]} - y\right) = \frac{2}{m}\left(\hat{y} - y\right) \in \mathbb{R}^{m \times 1} \quad (1.13a)$$
 - Nếu dùng quy ước $\mathcal{L}_{\text{MSE}} = \frac{1}{2m} \sum_{i=1}^{m} (\hat{y}^{(i)} - y^{(i)})^2$ (Dạng 1.10b):
-  $$\delta_{i,1}^{[L]} = \frac{1}{m}\left(\hat{y}^{(i)} - y^{(i)}\right) \implies \delta^{[L]} = \frac{1}{m}\left(A^{[L]} - y\right) = \frac{1}{m}\left(\hat{y} - y\right) \in \mathbb{R}^{m \times 1} \quad (1.13\text{b})$$
+  $$\delta_{i,1}^{[L]} = \frac{1}{m}\left(\hat{y}^{(i)} - y^{(i)}\right) \implies \delta^{[L]} = \frac{1}{m}\left(A^{[L]} - y\right) = \frac{1}{m}\left(\hat{y} - y\right) \in \mathbb{R}^{m \times 1} \quad (1.13b)$$
 
 *(Lưu ý: Từ Bước 2 đến Bước 4 bên dưới, mọi công thức tính qua $\delta^{[l]}$ đều giữ nguyên cấu trúc bất kể $\delta^{[L]}$ ở Bước 1 được khởi tạo theo (1.13a) hay (1.13b)).*
 
