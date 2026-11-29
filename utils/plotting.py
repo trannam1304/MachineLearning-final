@@ -16,6 +16,12 @@ COLOR_VAL_PRED: str = "#D62728"   # Red
 COLOR_BASELINE: str = "#7F7F7F"   # Gray
 COLOR_EXTENDED: str = "#2CA02C"   # Green
 
+# Aliases used by Question 1 plotting utilities
+COLOR_VAL: str = COLOR_VAL_PRED
+COLOR_REF: str = COLOR_BASELINE
+COLOR_BEST: str = COLOR_EXTENDED
+CONFIG_COLORS: list[str] = ["#1F77B4", "#FF7F0E", "#2CA02C", "#D62728"]
+
 
 def apply_plot_style() -> None:
     """Apply consistent font sizes and grid styles across all project figures."""
@@ -37,6 +43,260 @@ def apply_plot_style() -> None:
     )
 
 
+# ============================================================================
+# Question 1 — FNN Regression Plotting Functions [Hào - TV1]
+# ============================================================================
+def plot_learning_curve(
+    train_loss: list[float],
+    val_loss: list[float],
+    title: str,
+    save_path: str | Path,
+    best_epoch: int | None = None,
+    dpi: int = DEFAULT_DPI,
+) -> Path:
+    """Plot Training Loss vs Validation Loss (full and zoomed views) as a high-DPI PNG.
+
+    Args:
+        train_loss: Per-epoch training MSE history.
+        val_loss: Per-epoch validation MSE history.
+        title: Chart title.
+        save_path: Output PNG file path.
+        best_epoch: Optional 1-based epoch index where Early Stopping saved best weights.
+        dpi: Output resolution in dots per inch.
+
+    Returns:
+        Resolved Path of the saved PNG figure.
+    """
+    apply_plot_style()
+    out_path = Path(save_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    epochs = np.arange(1, len(train_loss) + 1)
+
+    zoom_start = min(30, max(1, len(train_loss) // 5))
+    has_zoom = len(train_loss) > zoom_start + 5
+
+    if has_zoom:
+        fig, axes = plt.subplots(1, 2, figsize=(12, 4.8))
+        ax_full, ax_zoom = axes[0], axes[1]
+    else:
+        fig, ax_full = plt.subplots(figsize=DEFAULT_FIGSIZE)
+        ax_zoom = None
+
+    panels = (
+        [
+            (ax_full, 0, "Full Training Curve"),
+            (ax_zoom, zoom_start - 1, f"Zoomed (Epoch >= {zoom_start})"),
+        ]
+        if ax_zoom is not None
+        else [(ax_full, 0, "Training & Validation Curve")]
+    )
+
+    for ax, start_idx, sub_title in panels:
+        ep_slice = epochs[start_idx:]
+        tr_slice = train_loss[start_idx:]
+        va_slice = val_loss[start_idx:]
+
+        ax.plot(ep_slice, tr_slice, label="Training Loss", color=COLOR_TRAIN, linewidth=1.8)
+        ax.plot(ep_slice, va_slice, label="Validation Loss", color=COLOR_VAL, linewidth=1.8)
+
+        if best_epoch is not None and ep_slice[0] <= best_epoch <= ep_slice[-1]:
+            ax.axvline(
+                x=best_epoch,
+                color=COLOR_BEST,
+                linestyle="--",
+                linewidth=1.5,
+                label=f"Best Epoch ({best_epoch})",
+            )
+
+        ax.set_title(sub_title, fontsize=11, fontweight="bold")
+        ax.set_xlabel("Epoch", fontsize=11)
+        ax.set_ylabel("MSE Loss", fontsize=11)
+        ax.tick_params(axis="both", labelsize=10)
+        ax.grid(True, linestyle="--", alpha=0.4)
+        ax.legend(fontsize=10, loc="best")
+
+    fig.suptitle(title, fontsize=13, fontweight="bold", y=1.02)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_validation_comparison(
+    histories: dict[str, dict[str, list[float]]],
+    title: str,
+    save_path: str | Path,
+    dpi: int = DEFAULT_DPI,
+) -> Path:
+    """Plot Validation Loss curves across multiple FNN configurations.
+
+    Args:
+        histories: Mapping from configuration label to history dict containing 'val_loss'.
+        title: Chart title.
+        save_path: Output PNG file path.
+        dpi: Output resolution in dots per inch.
+
+    Returns:
+        Resolved Path of the saved PNG figure.
+    """
+    apply_plot_style()
+    out_path = Path(save_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    ax_full, ax_zoom = axes[0], axes[1]
+
+    for idx, (label, hist) in enumerate(histories.items()):
+        val_loss = hist["val_loss"]
+        epochs = np.arange(1, len(val_loss) + 1)
+        color = CONFIG_COLORS[idx % len(CONFIG_COLORS)]
+
+        ax_full.plot(epochs, val_loss, label=label, color=color, linewidth=1.8)
+        start = min(20, max(0, len(val_loss) // 10))
+        ax_zoom.plot(epochs[start:], val_loss[start:], label=label, color=color, linewidth=1.8)
+
+    ax_full.set_title("Full Validation Curves", fontsize=11, fontweight="bold")
+    ax_zoom.set_title("Zoomed Convergence Region", fontsize=11, fontweight="bold")
+
+    for ax in (ax_full, ax_zoom):
+        ax.set_xlabel("Epoch", fontsize=11)
+        ax.set_ylabel("Validation MSE Loss", fontsize=11)
+        ax.tick_params(axis="both", labelsize=10)
+        ax.grid(True, linestyle="--", alpha=0.4)
+        ax.legend(fontsize=9.5, loc="best")
+
+    fig.suptitle(title, fontsize=13, fontweight="bold", y=1.02)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_prediction_scatter(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    title: str,
+    save_path: str | Path,
+    dpi: int = DEFAULT_DPI,
+) -> Path:
+    """Plot predicted vs actual regression values against the y = x reference line.
+
+    Args:
+        y_true: Ground-truth targets of shape (N,) or (N, 1).
+        y_pred: Predicted targets of shape (N,) or (N, 1).
+        title: Chart title.
+        save_path: Output PNG file path.
+        dpi: Output resolution in dots per inch.
+
+    Returns:
+        Resolved Path of the saved PNG figure.
+    """
+    apply_plot_style()
+    out_path = Path(save_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    y_t = np.asarray(y_true, dtype=np.float64).ravel()
+    y_p = np.asarray(y_pred, dtype=np.float64).ravel()
+
+    min_val = float(min(y_t.min(), y_p.min()))
+    max_val = float(max(y_t.max(), y_p.max()))
+
+    fig, ax = plt.subplots(figsize=DEFAULT_FIGSIZE)
+    ax.scatter(y_t, y_p, alpha=0.65, color=COLOR_TRAIN, edgecolors="white", linewidth=0.5)
+    ax.plot(
+        [min_val, max_val],
+        [min_val, max_val],
+        color=COLOR_REF,
+        linestyle="--",
+        linewidth=1.5,
+        label="Ideal (y = y_hat)",
+    )
+
+    ax.set_title(title, fontsize=13, fontweight="bold", pad=10)
+    ax.set_xlabel("Actual Compressive Strength (MPa)", fontsize=11)
+    ax.set_ylabel("Predicted Compressive Strength (MPa)", fontsize=11)
+    ax.tick_params(axis="both", labelsize=10)
+    ax.grid(True, linestyle="--", alpha=0.4)
+    ax.legend(fontsize=10, loc="best")
+
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_q1_metrics_comparison(
+    results: list[dict[str, object]],
+    save_path: str | Path,
+    dpi: int = DEFAULT_DPI,
+) -> Path:
+    """Plot bar charts comparing Test MSE, RMSE, and MAE across the 4 FNN configurations.
+
+    Args:
+        results: List of evaluation summary dicts for each configuration.
+        save_path: Destination PNG path.
+        dpi: Output resolution in dots per inch.
+
+    Returns:
+        Resolved Path of the saved PNG figure.
+    """
+    apply_plot_style()
+    out_path = Path(save_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    labels = [str(r["Config"]) for r in results]
+    mse_vals = [float(r["Test_MSE"]) for r in results]
+    rmse_vals = [float(r["Test_RMSE"]) for r in results]
+    mae_vals = [float(r["Test_MAE"]) for r in results]
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8))
+    x = np.arange(len(labels))
+
+    metric_specs = [
+        (axes[0], mse_vals, "Test MSE (MPa²) ↓", "{:.2f}"),
+        (axes[1], rmse_vals, "Test RMSE (MPa) ↓", "{:.2f}"),
+        (axes[2], mae_vals, "Test MAE (MPa) ↓", "{:.2f}"),
+    ]
+
+    for ax, vals, title, fmt in metric_specs:
+        bars = ax.bar(
+            x,
+            vals,
+            color=CONFIG_COLORS[: len(labels)],
+            width=0.55,
+            edgecolor="black",
+            linewidth=0.7,
+        )
+        ax.set_title(title, fontsize=12, fontweight="bold")
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=18, ha="right", fontsize=9)
+        ax.set_ylim(0, max(vals) * 1.18)
+
+        for bar, val in zip(bars, vals):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                bar.get_height(),
+                fmt.format(val),
+                ha="center",
+                va="bottom",
+                fontsize=9.5,
+                fontweight="bold",
+            )
+
+    fig.suptitle(
+        "So sánh Hiệu năng trên Tập Test — 4 Cấu hình FNN (Concrete UCI)",
+        fontsize=13,
+        fontweight="bold",
+        y=1.02,
+    )
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+# ============================================================================
+# Question 2b — LSTM Time-Series Plotting Functions [Nam - TV3]
+# ============================================================================
 def plot_q2_loss_curves_comparison(
     histories: dict[str, dict[str, object]],
     save_path: str | Path,

@@ -24,7 +24,7 @@ Kho mã nguồn và tài liệu báo cáo phục vụ **Tiểu luận Cuối k�
 ```text
 ML-final/
 ├── configs/
-│   └── config.py                        # RANDOM_SEED = 42 và cấu hình siêu tham số (Q2_LSTM_CONFIG)
+│   └── config.py                        # RANDOM_SEED = 42 và cấu hình siêu tham số (Q1 & Q2_LSTM_CONFIG)
 ├── data/
 │   └── raw/                             # Đặt các file CSV/XLS dữ liệu thô tại đây (Git bỏ qua tự động)
 │       └── .gitkeep
@@ -40,19 +40,23 @@ ML-final/
 │       ├── lstm_model.py                # build_baseline_lstm, build_regularized_lstm, build_extended_lstm
 │       └── train_eval.py                # Huấn luyện, inverse_transform về MW, tính MSE/RMSE/MAE/R²
 ├── utils/
-│   └── plotting.py                      # Hàm vẽ biểu đồ thống nhất (300 DPI, figsize=(8,5))
+│   └── plotting.py                      # Hàm vẽ biểu đồ thống nhất cho Q1 & Q2b (300 DPI)
 ├── outputs/
 │   ├── figures/                         # Biểu đồ .png (300 DPI) dùng để chèn vào báo cáo Word
 │   └── tables/                          # Bảng kết quả .csv (làm tròn 4 chữ số thập phân; Git bỏ qua *.csv)
+├── check_gradients.py                   # [TV1] Kiểm chứng đạo hàm Backpropagation bằng sai phân hữu hạn
 ├── run_q1.py                            # [TV1] Script chạy thực nghiệm 4 cấu hình Câu 1
 ├── run_q2.py                            # [TV3] Script chạy thực nghiệm 3 cấu hình Câu 2b
 ├── cau_2b_lstm.ipynb                    # [TV3] Notebook trình bày trực quan Câu 2b
+├── BAO_CAO_TV1_NGUYEN_ANH_HAO_52400186.md   # [TV1] Báo cáo phần 1b & 1e (chuẩn định dạng Khoa)
+├── BAO_CAO_TV2_NGUYEN_TRONG_QUY_52400230.md # [TV2] Báo cáo phần 1a, 1c & 1d
 ├── BAO_CAO_CAU_2B_LSTM_52400217.docx    # [TV3] Báo cáo Word hoàn chỉnh riêng phần Câu 2b (OMML + 300 DPI)
 ├── BAO_CAO_CAU_2B_LSTM_52400217.md      # [TV3] Bản Markdown đối chiếu nội dung Câu 2b
 ├── 52400217_52400230_52400186.docx      # File Word Master của nhóm (đã sẵn Câu 2b, chờ ghép Câu 1)
 ├── CODING_GUIDELINES.md                 # Quy chuẩn đặt tên, Interface Contracts, ký hiệu toán
 ├── TONG_QUAN_VA_PHAN_CONG_CUOI_KY.md    # Kế hoạch phân công & tiến độ nước rút
 ├── TV3_SPEC_CAU_2B_LSTM.md              # Đặc tả chi tiết Câu 2b (LSTM)
+├── pyproject.toml                       # Cấu hình định dạng Ruff
 ├── requirements.txt                     # Danh sách thư viện Python cần cài đặt
 └── .gitignore                           # Chặn đẩy data, *.csv, *.zip, checkpoint mô hình lên Git
 ```
@@ -131,12 +135,34 @@ python run_q2.py
 - Mặc định trong cell đầu tiên có biến `RUN_TRAINING_FROM_SCRATCH = False` để nạp nhanh kết quả chính thức từ `outputs/tables/` và `outputs/figures/`. Đổi thành `True` nếu muốn huấn luyện lại toàn bộ 3 cấu hình từ đầu ngay trong Notebook (~2.5–3.5 phút trên CPU).
 - Notebook đã có sẵn cơ chế tự động chạy qua subprocess sạch nếu nhân Jupyter trên Windows gặp xung đột `msvcp140.dll` khi nạp TensorFlow.
 
-### 5.2. Chạy thực nghiệm Câu 1 (FNN — TV1 & TV2 đang hoàn thiện)
-- Sau khi TV2 bàn giao `src/q1_fnn/early_stopping.py`, `src/q1_fnn/regularization.py` và TV1 hoàn thiện `data_loader.py`, `metrics.py`, `fnn_model.py`, `run_q1.py`, chạy tại thư mục gốc:
-  ```powershell
-  python run_q1.py
-  ```
-- TV1 xuất bảng số liệu Câu 1 vào `outputs/tables/` và biểu đồ 300 DPI vào `outputs/figures/` dùng chung style trong `utils/plotting.py`.
+### 5.2. Chạy toàn bộ thực nghiệm Câu 1 (FNN — đã hoàn thiện)
+
+Từ thư mục gốc dự án, chạy lần lượt các lệnh kiểm chứng và thực nghiệm:
+
+```powershell
+# 1. Kiểm thử các mô-đun & xác minh đạo hàm Backpropagation
+python src/q1_fnn/early_stopping.py
+python src/q1_fnn/regularization.py
+python check_gradients.py
+
+# 2. Chạy thực nghiệm đầy đủ 4 cấu hình Câu 1
+python run_q1.py
+```
+
+**Kết quả sinh ra tự động (`RANDOM_SEED = 42`, kiến trúc `[8, 128, 64, 32, 1]`, `lr = 0.003`, `patience = 150`, `lambda_l2 = 0.05`):**
+- Bảng số liệu (`outputs/tables/q1_results.csv`):
+
+| Cấu hình | Train MSE | Val MSE | Test MSE | Test RMSE | Test MAE | Epochs Ran | Best Epoch |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `(i) FNN Baseline` | 2.0359 | 23.7703 | 23.6612 | 4.8643 | 3.1842 | 1500 | 1500 |
+| `(ii) FNN + Early Stopping` | 3.0708 | 21.0884 | 26.0514 | 5.1041 | 3.3756 | 835 | 685 |
+| `(iii) FNN + L2 Regularization` | 1.9514 | 21.5231 | 20.4968 | 4.5273 | 2.9640 | 1500 | 1500 |
+| `(iv) FNN + Early Stopping + L2` | 3.9696 | 20.7592 | 20.7076 | 4.5506 | 3.0893 | 807 | 657 |
+
+- Biểu đồ 300 DPI (`outputs/figures/`):
+  - `q1_config1_baseline_loss.png`, `q1_config2_early_stopping_loss.png`, `q1_config3_l2_loss.png`, `q1_config4_es_l2_loss.png`
+  - `q1_config1_baseline_pred.png`, `q1_config2_early_stopping_pred.png`, `q1_config3_l2_pred.png`, `q1_config4_es_l2_pred.png`
+  - `q1_validation_comparison.png`, `q1_metrics_comparison.png`
 
 ---
 
