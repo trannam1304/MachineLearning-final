@@ -48,7 +48,7 @@ Quy trình tiền xử lý được cài đặt tập trung trong mô-đun `src/
    - Tập kiểm thử (*Testing set*): $N_{\text{test}} = 155$ mẫu ($15\%$), giữ độc lập hoàn toàn trong suốt quá trình huấn luyện và chỉ dùng đánh giá cuối cùng.
 3. **Chuẩn hóa đặc trưng (`StandardScaler`):** Mỗi đặc trưng $x_j$ được đưa về phân phối có trung bình $0$ và phương sai $1$ theo công thức:
    $$x_j^{\text{scaled}} = \frac{x_j - \mu_j^{\text{train}}}{\sigma_j^{\text{train}}} \quad (1.30)$$
-   Trong đó, tham số trung bình $\mu_j^{\text{train}}$ và độ lệch chuẩn $\sigma_j^{\text{train}}$ được ước lượng **duy nhất trên tập Training** (`scaler.fit_transform(X_train)`), sau đó dùng chính các tham số này để biến đổi tập Validation và Testing (`scaler.transform(...)`). Cách làm này ngăn chặn hoàn toàn hiện tượng rò rỉ dữ liệu (*data leakage*) từ tập đánh giá vào quá trình tiền xử lý. Giá trị đầu ra $y$ giữ nguyên đơn vị gốc $\text{MPa}$ để các chỉ số sai số phản ánh trực tiếp sai lệch vật lý.
+   Trong đó, tham số trung bình $\mu_j^{\text{train}}$ và độ lệch chuẩn $\sigma_j^{\text{train}}$ được ước lượng **duy nhất trên tập Train** (`scaler.fit_transform(X_train)`), sau đó dùng chính các tham số này để biến đổi tập Validation và Test (`scaler.transform(...)`). Cách làm này ngăn chặn hoàn toàn hiện tượng rò rỉ dữ liệu (*data leakage*) từ tập đánh giá vào quá trình tiền xử lý. Giá trị đầu ra $y$ giữ nguyên đơn vị gốc $\text{MPa}$ để các chỉ số sai số phản ánh trực tiếp sai lệch vật lý.
 
 ### 1.2.3. Thiết kế kiến trúc mạng FNN thuần NumPy và kiểm chứng đạo hàm
 

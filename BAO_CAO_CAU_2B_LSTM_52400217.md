@@ -63,7 +63,7 @@ Từ phương trình (2.8), ta nhận thấy hai hạn chế toán học nghiêm
 - **Hiện tượng triệt tiêu đạo hàm (*Vanishing Gradient*):** Đạo hàm của hàm kích hoạt $\tanh'(z_j) = 1 - \tanh^2(z_j)$ luôn nằm trong khoảng $(0, 1]$ và tiến nhanh về $0$ khi nơ-ron đi vào vùng bão hòa. Nếu bán kính phổ (giá trị riêng lớn nhất) của ma trận trọng số hồi quy thỏa mãn $\rho(W_h) < 1$, thì khi số bước thời gian $T - k$ tăng lên, chuẩn của tích Jacobian suy giảm theo cấp số nhân về $0$. Hệ quả là tín hiệu lỗi từ đầu ra không thể truyền ngược về các mốc thời gian đầu cửa sổ, khiến mạng chỉ học được các tương quan ngắn hạn (1–3 bước gần nhất) và hoàn toàn "quên" thông tin chu kỳ ở xa.
 - **Hiện tượng bùng nổ đạo hàm (*Exploding Gradient*):** Ngược lại, nếu $\rho(W_h) > 1$ trên các vùng chưa bão hòa, tích lũy thừa $W_h^{T-k}$ sẽ phóng đại gradient theo hàm mũ, làm bước cập nhật trọng số dao động hỗn loạn hoặc tràn số (`NaN`).
 
-**Cơ chế khắc phục triệt để của LSTM (*Constant Error Carousel / Gradient Highway*):** Thay vì buộc trạng thái bộ nhớ phải nhân lặp lại với cùng một ma trận trọng số $W_h$ rồi nén qua hàm $\tanh$ ở mọi bước như phương trình (2.7), LSTM cập nhật trạng thái ô nhớ dài hạn $C_t$ bằng **phép cộng tuyến tính** ở phương trình (2.4). Khi xét đạo hàm riêng trên trục đường truyền trạng thái ô nhớ giữa hai bước liên tiếp và mở rộng trên toàn chuỗi từ $k$ đến $T$, ta có:
+**Cơ chế khắc phục hiệu quả của LSTM (*Constant Error Carousel / Gradient Highway*):** Thay vì buộc trạng thái bộ nhớ phải nhân lặp lại với cùng một ma trận trọng số $W_h$ rồi nén qua hàm $\tanh$ ở mọi bước như phương trình (2.7), LSTM cập nhật trạng thái ô nhớ dài hạn $C_t$ bằng **phép cộng tuyến tính** ở phương trình (2.4). Khi xét đạo hàm riêng trên trục đường truyền trạng thái ô nhớ giữa hai bước liên tiếp và mở rộng trên toàn chuỗi từ $k$ đến $T$, ta có:
 $$\frac{\partial C_t}{\partial C_{t-1}} = \text{diag}(f_t) + \Delta_{\text{gates}} \quad \Longrightarrow \quad \frac{\partial C_T}{\partial C_k} \approx \prod_{j=k+1}^{T} \text{diag}(f_j) \tag{2.9}$$
 
 Phương trình (2.9) cho thấy cơ chế lưu trữ và quên có chọn lọc của LSTM vận hành như một "cao tốc truyền đạo hàm" (*Gradient Highway*):
@@ -132,7 +132,7 @@ Thực nghiệm được triển khai trên bộ dữ liệu thực tế **PJM H
 4. **Bước 4 – Chia tập theo thứ tự thời gian (Chronological Split 70% / 15% / 15%):** Chuỗi `17,520` giờ được cắt tuần tự theo thời gian thành 3 tập độc lập: **Train (`70%` – `12,264` giờ)**, **Validation (`15%` – `2,628` giờ)** và **Test (`15%` – `2,628` giờ)**. **Tuyệt đối không xáo trộn ngẫu nhiên (`shuffle = False`)** trước khi chia để mô phỏng đúng bài toán dự báo tương lai trong thực tế.
 5. **Bước 5 – Chuẩn hóa `MinMaxScaler` không rò rỉ và đóng gói cửa sổ trượt (`seq_len = 24`):** Bộ biến đổi `MinMaxScaler(feature_range=(0, 1))` chỉ được **`fit` duy nhất trên tập Train** (ghi nhận $P_{\min,\text{train}} = 19,255.0000\text{ MW}$ và $P_{\max,\text{train}} = 56,382.0000\text{ MW}$), sau đó áp dụng `transform` sang tập Validation và Test. Cuối cùng, tạo các cặp chuỗi trượt với $L_{\text{seq}} = 24$ giờ liên tiếp trong quá khứ để dự đoán giờ thứ 25, tạo thành các tensor 3D có kích thước $(N, 24, 1)$.
 
-**Bảng 2.3: Thống kê chi tiết bộ dữ liệu PJM (`PJME_MW`) qua các bước làm sạch và phân chia theo thời gian (Trích xuất từ `outputs/tables/q2_dataset_summary.csv`)**
+**Bảng 2.3: Thống kê chi tiết bộ dữ liệu PJM (`PJME_MW`) qua các bước làm sạch và phân chia theo thời gian**
 
 | Tập dữ liệu (Split) | Số giờ (Raw_Hours) | Số mẫu chuỗi (`seq_len=24`) | Mốc bắt đầu (Start_Datetime) | Mốc kết thúc (End_Datetime) | Min (MW) | Max (MW) | Mean (MW) | Std (MW) |
 |---|---:|---:|:---:|:---:|---:|---:|---:|---:|
@@ -146,16 +146,16 @@ Thực nghiệm được triển khai trên bộ dữ liệu thực tế **PJM H
 
 ### 2.2.2. Triển khai mô hình (1) LSTM Baseline và (2) LSTM kết hợp các kỹ thuật giảm Overfitting
 
-Trong phần 2b-b, nhóm thiết kế và huấn luyện hai cấu hình mạng LSTM 1 tầng ẩn có cùng kích thước khung xương `Input(24, 1) → LSTM(64) → Dense(64, ReLU) → Dense(1, Linear)` với tổng cộng **`21,121` tham số học được** (gồm `16,896` tham số ở tầng LSTM, `4,160` tham số ở tầng Dense ẩn và `65` tham số ở tầng xuất tuyến tính). Mô hình **(1) LSTM Baseline** được huấn luyện thuần túy với hàm mất mát MSE và tốc độ học cố định $\eta = 2\times 10^{-3}$ trong 40 epochs mà không có bất kỳ kỹ thuật điều chuẩn nào. Ngược lại, mô hình **(2) LSTM + Giảm Overfitting** tích hợp đồng bộ bốn cơ chế kiểm soát Overfitting và ổn định hội tụ:
+Trong phần 2b-b, nhóm thiết kế và huấn luyện hai cấu hình mạng LSTM 1 tầng ẩn có cùng kích thước khung xương `Input(24, 1) → LSTM(64) → Dense(64, ReLU) → Dense(1, Linear)` với tổng cộng **`21,121` tham số học được** (gồm `16,896` tham số ở tầng LSTM, `4,160` tham số ở tầng Dense ẩn và `65` tham số ở tầng xuất tuyến tính). Mô hình **(1) LSTM Baseline** được huấn luyện thuần túy với hàm mất mát MSE và tốc độ học cố định $\eta = 2\times 10^{-3}$ trong 40 epoch mà không có bất kỳ kỹ thuật điều chuẩn nào. Ngược lại, mô hình **(2) LSTM + Giảm Overfitting** tích hợp đồng bộ bốn cơ chế kiểm soát Overfitting và ổn định hội tụ:
 
 - **Kỹ thuật Dropout (tỷ lệ $p = 0.1$):** Chèn tầng `Dropout(0.1)` ngay sau đầu ra của tầng LSTM. Trong mỗi bước huấn luyện, 10% số đơn vị trạng thái ẩn bị triệt tiêu ngẫu nhiên theo phân phối Bernoulli và các đơn vị còn lại được nhân tỷ lệ $\frac{1}{1-p}$ (*Inverted Dropout*), ngăn các nơ-ron đồng thích nghi quá mức (*co-adaptation*) vào các dao động nhiễu cục bộ của tập Train.
 - **Kỹ thuật Điều chuẩn L2 (L2 Weight Decay với $\lambda_{\text{L2}} = 10^{-6}$):** Bổ sung số hạng phạt chuẩn Frobenius của các ma trận trọng số `kernel_regularizer` ở cả tầng LSTM và tầng Dense ẩn vào hàm mục tiêu huấn luyện:
   $$\mathcal{J}_{\text{reg}}(\theta) = \frac{1}{N} \sum_{i=1}^{N} \left(y_i - \hat{y}_i\right)^2 + \lambda_{\text{L2}} \sum_{l} \left\|W^{[l]}\right\|_F^2 \tag{2.12}$$
   *(Lưu ý kỹ thuật: Do biến mục tiêu đã chuẩn hóa về $[0, 1]$, Scaled MSE khi hội tụ có độ lớn cỡ $1.4\times 10^{-4}$. Việc chọn $\lambda_{\text{L2}} = 10^{-6}$ giữ cho số hạng phạt L2 nằm cùng bậc độ lớn với MSE, làm trơn bề mặt hàm quyết định mà không gây Underfitting).*
 - **Kỹ thuật Dừng sớm (*Early Stopping*) và Khôi phục trọng số tốt nhất:** Theo dõi `val_loss` sau mỗi epoch với ngưỡng cải thiện tối thiểu $\delta_{\min} = 10^{-6}$, độ kiên nhẫn `patience = 8`, kèm cờ `restore_best_weights = True` để tự động khôi phục bộ trọng số tại epoch đạt Validation Loss thấp nhất (`Epoch 39` ở cấu hình 2).
-- **Điều chỉnh tốc độ học thích ứng (*ReduceLROnPlateau*):** Khi `val_loss` chững lại quá `lr_patience = 4` epochs, tốc độ học tự động giảm một nửa (`factor = 0.5`, giới hạn dưới $\eta_{\min} = 10^{-5}$), giúp bộ tối ưu Adam hội tụ mịn vào đáy cực tiểu.
+- **Điều chỉnh tốc độ học thích ứng (*ReduceLROnPlateau*):** Khi `val_loss` chững lại quá `lr_patience = 4` epoch, tốc độ học tự động giảm một nửa (`factor = 0.5`, giới hạn dưới $\eta_{\min} = 10^{-5}$), giúp bộ tối ưu Adam hội tụ mịn vào đáy cực tiểu.
 
-**Bảng 2.4: Bảng cấu hình siêu tham số đối chiếu giữa (1) LSTM Baseline và (2) LSTM + Giảm Overfitting (`configs/config.py`)**
+**Bảng 2.4: Cấu hình siêu tham số đối chiếu giữa (1) LSTM Baseline và (2) LSTM + Giảm Overfitting**
 
 | Siêu tham số / Thành phần | (1) LSTM Baseline (Trước điều chuẩn) | (2) LSTM + Giảm Overfitting (Sau điều chuẩn) |
 |---|---|---|
@@ -167,7 +167,7 @@ Trong phần 2b-b, nhóm thiết kế và huấn luyện hai cấu hình mạng 
 | **Cơ chế Early Stopping** | Tắt (Lấy trọng số ở Epoch cuối thứ 40) | **Bật** (`monitor='val_loss'`, `patience=8`, `min_delta=1e-6`, `restore_best_weights=True`) |
 | **Bộ điều lịch tốc độ học (`LR Scheduler`)** | Tắt (Cố định `lr = 2e-3`) | **`ReduceLROnPlateau`** (`factor=0.5`, `patience=4`, `min_lr=1e-5`) |
 | **Thuật toán tối ưu & Batch size** | Adam (`lr = 2e-3`), `batch_size = 128`, `shuffle = False` | Adam (`lr = 2e-3`), `batch_size = 128`, `shuffle = False` |
-| **Số Epoch tối đa / Best Epoch** | `40` epochs (Best Val tại `Epoch 36`) | `40` epochs (Khôi phục trọng số tại `Best Epoch 39`) |
+| **Số Epoch tối đa / Best Epoch** | `40` epoch (Best Val tại `Epoch 36`) | `40` epoch (Khôi phục trọng số tại `Best Epoch 39`) |
 
 ---
 
@@ -186,7 +186,7 @@ $$\text{MAE} = \frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} \left|P_i 
 | **Mức cải thiện của (2) so với (1)** | **Không đổi** | **Khôi phục Epoch 39** | **+6.7542 s** | **Có cộng phạt L2** | **Có cộng phạt L2** | **-3,677.9368 (-1.67%)** | **-3.9300 MW (-0.84%)** | **-10.8781 MW (-3.04%)** | **Ổn định 0.9959** |
 
 ![Hình 2.1: Learning Curves](outputs/figures/q2_loss_curves_comparison.png)
-*Hình 2.1: Đồ thị Learning Curves (Train Loss vs. Validation Loss) qua 40 epochs của 3 cấu hình LSTM (`outputs/figures/q2_loss_curves_comparison.png`).*
+*Hình 2.1: Đồ thị Learning Curves (Train Loss vs. Validation Loss) qua 40 epoch của 3 cấu hình LSTM (`outputs/figures/q2_loss_curves_comparison.png`).*
 
 **Phân tích định lượng và giải thích chuyên sâu đồ thị Learning Curves (Hình 2.1):**
 - **Hiệu quả giảm sai số thực tế trên tập Test:** Khi giữ nguyên hoàn toàn số lượng tham số (`21,121` tham số), việc tích hợp tổ hợp điều chuẩn (`Dropout 0.1` + `L2 1e-6` + `Early Stopping` + `ReduceLROnPlateau`) ở mô hình `(2)` đã giúp giảm **Test MSE** từ `220,800.4154 MW²` xuống còn **`217,122.4786 MW²`**, giảm **Test RMSE** từ `469.8940 MW` xuống **`465.9640 MW`** (cải thiện `3.9300 MW`), và đặc biệt giảm mạnh **Test MAE** từ `358.0734 MW` xuống **`347.1953 MW`** (giảm **`10.8781 MW`**, tương ứng mức cải thiện **`3.04%`**).
@@ -207,7 +207,7 @@ $$\left(h_t^{(2)}, C_t^{(2)}\right) = \text{LSTM}_2\left(h_t^{(1)}, h_{t-1}^{(2)
 
 - **Tầng LSTM thứ nhất (`stacked_lstm_1` – `64` units, `return_sequences = True`):** Xuất ra toàn bộ chuỗi 24 vector trạng thái ẩn trung gian $H^{(1)} = (h_1^{(1)}, h_2^{(1)}, \dots, h_{24}^{(1)}) \in \mathbb{R}^{24\times 64}$, đóng vai trò bộ lọc đặc trưng cấp thấp mã hóa tốc độ tăng/giảm tải cục bộ tại từng giờ.
 - **Tầng LSTM thứ hai (`stacked_lstm_2` – `64` units, `return_sequences = False`):** Nhận chuỗi biểu diễn 64 chiều $H^{(1)}$ làm đầu vào để học các quy luật hình thái bậc cao trên toàn cửa sổ 24 giờ, rồi nén thành vector ngữ cảnh bậc cao $h_{24}^{(2)}$ đi qua `Dropout(0.1) → Dense(64, ReLU) → Dense(1, Linear)`.
-- **Thiết kế thực nghiệm cô lập công bằng (*Ablation Control*):** Giữ nguyên 100% tập dữ liệu Train/Val/Test, `seq_len = 24`, `batch_size = 128` và toàn bộ bộ kỹ thuật chống Overfitting của mô hình `(2)` gồm `Dropout(0.1)`, `L2(1e-6)`, `EarlyStopping(patience=8, min_delta=1e-6)` và `ReduceLROnPlateau(factor=0.5, patience=4)` (kết hợp tốc độ học khởi đầu $\eta = 3\times 10^{-3}$ để bù đắp độ suy giảm biên độ gradient qua 2 tầng LSTM trong 40 epochs).
+- **Thiết kế thực nghiệm cô lập công bằng (*Ablation Control*):** Giữ nguyên 100% tập dữ liệu Train/Val/Test, `seq_len = 24`, `batch_size = 128` và toàn bộ bộ kỹ thuật chống Overfitting của mô hình `(2)` gồm `Dropout(0.1)`, `L2(1e-6)`, `EarlyStopping(patience=8, min_delta=1e-6)` và `ReduceLROnPlateau(factor=0.5, patience=4)` (kết hợp tốc độ học khởi đầu $\eta = 3\times 10^{-3}$ để bù đắp độ suy giảm biên độ gradient qua 2 tầng LSTM trong 40 epoch).
 
 **Bảng 2.6: Giải trình chi tiết cấu trúc tầng và công thức tính số lượng tham số của 3 cấu hình thực nghiệm**
 
@@ -224,7 +224,7 @@ $$\left(h_t^{(2)}, C_t^{(2)}\right) = \text{LSTM}_2\left(h_t^{(1)}, h_{t-1}^{(2)
 
 ### 2.3.2. Kết quả thực nghiệm tổng hợp và phân tích hiệu quả cải tiến của Stacked LSTM
 
-**Bảng 2.7: Bảng tổng hợp toàn diện kết quả thực nghiệm 3 cấu hình LSTM trên tập Test PJM (Trích xuất chính xác từ `outputs/tables/q2_results_comparison.csv`)**
+**Bảng 2.7: Tổng hợp kết quả thực nghiệm 3 cấu hình LSTM trên tập Test PJM**
 
 | Mô hình (Model) | Num_Params | Epochs_Run | Best_Epoch | Train_Time_Sec | Train_Loss_Final | Val_Loss_Best | Val_Loss_Final | Test_MSE ($\text{MW}^2$) ↓ | Test_RMSE (MW) ↓ | Test_MAE (MW) ↓ | Test_R2 ↑ |
 |---|---:|:---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -236,8 +236,8 @@ $$\left(h_t^{(2)}, C_t^{(2)}\right) = \text{LSTM}_2\left(h_t^{(1)}, h_{t-1}^{(2)
 *Hình 2.3: Biểu đồ cột so sánh trực tiếp Test RMSE (MW), Test MAE (MW) và hệ số xác định Test $R^2$ giữa 3 cấu hình LSTM (`outputs/figures/q2_metrics_bar_comparison.png`).*
 
 **Phân tích định lượng và định tính hiệu quả của mô hình mở rộng (3) Stacked LSTM:**
-1. **Độ chính xác vượt trội so với cả hai mô hình 1 tầng:**
-   - Mô hình **(3) Stacked LSTM (2b-c)** đạt kết quả tốt nhất tuyệt đối trên toàn bộ các thước đo đánh giá trên tập Test: **`Test_MSE = 198,857.3328 MW²`**, **`Test_RMSE = 445.9342 MW`**, **`Test_MAE = 338.2938 MW`** và hệ số xác định tăng lên **`Test_R2 = 0.9963`** (giải thích được $99.63\%$ phương sai phụ tải điện tập Test).
+1. **Cải thiện rõ rệt độ chính xác so với cả hai mô hình 1 tầng:**
+   - Mô hình **(3) Stacked LSTM (2b-c)** đạt kết quả tốt nhất trên toàn bộ các thước đo đánh giá trên tập Test: **`Test_MSE = 198,857.3328 MW²`**, **`Test_RMSE = 445.9342 MW`**, **`Test_MAE = 338.2938 MW`** và hệ số xác định tăng lên **`Test_R2 = 0.9963`** (giải thích được $99.63\%$ phương sai phụ tải điện tập Test).
    - **So với (1) LSTM Baseline:** `Test MSE` giảm **`21,943.0826 MW²` (`-9.94%`)**; `Test RMSE` giảm **`23.9598 MW` (`-5.10%`)**; `Test MAE` giảm **`19.7796 MW` (`-5.52%`)**.
    - **So với (2) LSTM + Giảm Overfitting (cùng điều chuẩn, chỉ khác số tầng LSTM):** `Test MSE` giảm thêm **`18,265.1458 MW²` (`-8.41%`)**; `Test RMSE` giảm thêm **`20.0298 MW` (`-4.30%`)**; `Test MAE` giảm thêm **`8.9015 MW` (`-2.56%`)**. Việc giảm mạnh RMSE hơn MAE (`4.30%` so với `2.56%`) chứng tỏ tầng LSTM thứ hai đặc biệt hiệu quả trong việc triệt tiêu các sai số lớn tại các điểm đảo chiều phụ tải đột ngột.
 2. **Phân tích định tính trên chuỗi dự báo 168 giờ thực tế (Hình 2.2):**
@@ -247,7 +247,7 @@ $$\left(h_t^{(2)}, C_t^{(2)}\right) = \text{LSTM}_2\left(h_t^{(1)}, h_{t-1}^{(2)
 
 ### 2.3.3. Phân tích đánh đổi chi phí tính toán (Accuracy vs. Compute Trade-off) và kết luận
 
-- **Chi phí không gian nhớ và thời gian huấn luyện:** Việc xếp chồng tầng LSTM thứ hai với đầu vào 64 chiều làm số tham số tăng từ `21,121` lên **`54,145` tham số** (gấp $2.56$ lần, dung lượng bộ nhớ trọng số tăng từ `82.50 KB` lên `211.50 KB`). Thời gian huấn luyện 40 epochs trên CPU tăng từ `76.4962` giây ở mô hình `(1)` và `83.2504` giây ở mô hình `(2)` lên **`108.2136` giây** ở mô hình `(3)` (tăng $30.0\%$ thời gian huấn luyện so với mô hình 1 tầng có điều chuẩn, tương ứng khoảng $2.71\text{ giây/epoch}$).
+- **Chi phí không gian nhớ và thời gian huấn luyện:** Việc xếp chồng tầng LSTM thứ hai với đầu vào 64 chiều làm số tham số tăng từ `21,121` lên **`54,145` tham số** (gấp $2.56$ lần, dung lượng bộ nhớ trọng số tăng từ `82.50 KB` lên `211.50 KB`). Thời gian huấn luyện 40 epoch trên CPU tăng từ `76.4962` giây ở mô hình `(1)` và `83.2504` giây ở mô hình `(2)` lên **`108.2136` giây** ở mô hình `(3)` (tăng $30.0\%$ thời gian huấn luyện so với mô hình 1 tầng có điều chuẩn, tương ứng khoảng $2.71\text{ giây/epoch}$).
 - **Ý nghĩa kinh tế – kỹ thuật trong vận hành hệ thống điện:** Trên lưới điện PJM với phụ tải trung bình tập Test là `31,762.7272 MW`, sai số tuyệt đối trung bình của Stacked LSTM chỉ là **`338.2938 MW`**, tương đương tỷ lệ sai số tương đối $\frac{\text{MAE}}{\bar{P}} \approx 1.065\%$. Việc chỉ tốn thêm khoảng 25 giây huấn luyện ngoại tuyến (*offline training*) trên CPU để giảm gần `24 MW` sai số RMSE và gần `20 MW` sai số MAE mang lại hiệu quả rất lớn trong điều độ phát điện dự phòng, trong khi thời gian suy luận trực tuyến (*online inference*) cho một giờ tiếp theo vẫn dưới 1 mili-giây.
 - **Hướng nghiên cứu phát triển tiếp theo:** Mở rộng sang **Stacked LSTM đa biến (*Multivariate Time-Series*)** bằng cách ghép thêm các đặc trưng chu kỳ lượng giác của giờ trong ngày $(\sin(\frac{2\pi h}{24}), \cos(\frac{2\pi h}{24}))$, chỉ báo ngày cuối tuần/ngày lễ và nhiệt độ môi trường khu vực PJM, kết hợp cơ chế **Temporal Attention** trên chuỗi 24 trạng thái ẩn $H^{(2)}$.
 

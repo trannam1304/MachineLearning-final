@@ -34,7 +34,7 @@ Sơ đồ luồng biến đổi dữ liệu qua kiến trúc mạng FNN nhiều 
                         (Hàm phi tuyến: ReLU)        (m x n_{L-1}) (Hàm tuyến tính, m x 1)
 ```
 
-Để đảm bảo tính nhất quán tuyệt đối giữa cơ sở toán học trong báo cáo và mã nguồn cài đặt bằng thư viện NumPy, các ký hiệu toán học và tên biến trong chương trình được quy ước tại **Bảng 1.1**.
+Để đảm bảo tính nhất quán chặt chẽ giữa cơ sở toán học trong báo cáo và mã nguồn cài đặt bằng thư viện NumPy, các ký hiệu toán học và tên biến trong chương trình được quy ước tại **Bảng 1.1**.
 
 **Bảng 1.1: Quy ước đồng bộ ký hiệu toán học và cấu trúc chiều dữ liệu trong mạng FNN**
 
@@ -199,7 +199,7 @@ THUẬT TOÁN 1.1: HUẤN LUYỆN MẠNG FNN NHIỀU TẦNG ẨN BẰNG GRADIENT
   - Tập dữ liệu thẩm định (X_val, y_val) kích thước (m_val, d) và (m_val, 1)
   - Danh sách số nơ-ron các tầng: layer_dims = [n_0, n_1, ..., n_L] (với L >= 3, n_L = 1)
   - Tốc độ học (learning rate): eta > 0
-  - Số vòng lặp huấn luyện tối đa: E (epochs)
+  - Số vòng lặp huấn luyện tối đa: E (epoch)
   - Kích thước lô (batch_size): B (nếu B = m_train thì là Full-Batch Gradient Descent)
 
 Đầu ra (Outputs):
@@ -265,9 +265,9 @@ BƯỚC 2: VÒNG LẶP HUẤN LUYỆN QUA CÁC EPOCH
 
 ### 1.1. Hiện tượng Quá khớp (Overfitting) và nguyên lý hoạt động của Early Stopping
 
-Khi huấn luyện mạng FNN có nhiều tầng ẩn với dung lượng biểu diễn (*model capacity*) lớn trên tập dữ liệu kích thước hữu hạn (như bộ dữ liệu *Concrete Compressive Strength* gồm $1,030$ mẫu), theo chiều tăng của số vòng lặp huấn luyện (*epochs*), quá trình học của mạng thường đi qua hai giai đoạn rõ rệt:
+Khi huấn luyện mạng FNN có nhiều tầng ẩn với dung lượng biểu diễn (*model capacity*) lớn trên tập dữ liệu kích thước hữu hạn (như bộ dữ liệu *Concrete Compressive Strength* gồm $1,030$ mẫu), theo chiều tăng của số vòng lặp huấn luyện (*epoch*), quá trình học của mạng thường đi qua hai giai đoạn rõ rệt:
 1. **Giai đoạn học quy luật tổng quát ($t \le t^*$):** Cả lỗi huấn luyện $\mathcal{L}_{\text{train}}^{(t)}$ và lỗi thẩm định $\mathcal{L}_{\text{val}}^{(t)}$ đều giảm đều đặn. Mô hình đang học các mối quan hệ vật lý thực sự giữa các thành phần cấp phối bê tông và cường độ chịu nén.
-2. **Giai đoạn quá khớp ($t > t^*$):** Sau thời điểm tối ưu $t^*$, lỗi huấn luyện $\mathcal{L}_{\text{train}}^{(t)}$ vẫn tiếp tục giảm tiệm cận về $0$ (mạng bắt đầu "học thuộc lòng" cả nhiễu ngẫu nhiên và điểm dị biệt trong tập Train), nhưng lỗi trên tập thẩm định độc lập $\mathcal{L}_{\text{val}}^{(t)}$ bắt đầu chững lại rồi **tăng ngược trở lên**. Khoảng cách $\mathcal{L}_{\text{val}}^{(t)} - \mathcal{L}_{\text{train}}^{(t)}$ ngày càng giãn rộng, làm suy giảm nghiêm trọng khả năng tổng quát hóa trên tập dữ liệu kiểm thử (Testing).
+2. **Giai đoạn quá khớp ($t > t^*$):** Sau thời điểm tối ưu $t^*$, lỗi huấn luyện $\mathcal{L}_{\text{train}}^{(t)}$ vẫn tiếp tục giảm tiệm cận về $0$ (mạng bắt đầu "học thuộc lòng" cả nhiễu ngẫu nhiên và điểm dị biệt trong tập Train), nhưng lỗi trên tập thẩm định độc lập $\mathcal{L}_{\text{val}}^{(t)}$ bắt đầu chững lại rồi **tăng ngược trở lên**. Khoảng cách $\mathcal{L}_{\text{val}}^{(t)} - \mathcal{L}_{\text{train}}^{(t)}$ ngày càng giãn rộng, làm suy giảm nghiêm trọng khả năng tổng quát hóa trên tập kiểm thử (Test).
 
 **Early Stopping (Dừng sớm)** là một kỹ thuật chính quy hóa theo thời gian (*temporal regularization*) nhằm tự động nhận diện điểm uốn $t^*$ trên đường cong $\mathcal{L}_{\text{val}}^{(t)}$. Thay vì để mạng chạy hết toàn bộ số epoch tối đa $E$ đã khai báo, thuật toán liên tục giám sát $\mathcal{L}_{\text{val}}^{(t)}$ ở cuối mỗi epoch, lưu lại trạng thái tham số tại thời điểm đạt lỗi thẩm định thấp nhất $\mathcal{L}_{\text{best}}$, và chủ động ngắt vòng lặp huấn luyện ngay khi có bằng chứng thống kê cho thấy $\mathcal{L}_{\text{val}}^{(t)}$ không còn khả năng cải thiện thêm.
 
@@ -280,7 +280,7 @@ Trong thực tế huấn luyện mạng nơ-ron (đặc biệt khi dùng Mini-ba
 1. **Ngưỡng cải thiện tối thiểu `min_delta` ($\delta_{\min} \ge 0$):**
    Định nghĩa mức giảm tối thiểu mà lỗi thẩm định ở epoch hiện tại $t$ phải vượt qua so với kỷ lục tốt nhất trước đó $\mathcal{L}_{\text{best}}$ để được công nhận là một bước cải thiện thực sự:
    $$\mathcal{L}_{\text{val}}^{(t)} < \mathcal{L}_{\text{best}} - \delta_{\min} \quad (1.25)$$
-   - **Vai trò:** Khi mô hình đã đi vào vùng bình nguyên (*plateau*) mà ở đó $\mathcal{L}_{\text{val}}^{(t)}$ chỉ giảm những lượng vô cùng nhỏ cỡ $10^{-8}$ do sai số dấu phẩy động (không mang ý nghĩa cải thiện thực tế nhưng làm kéo dài thời gian huấn luyện vô ích), tham số $\delta_{\min}$ (ví dụ $\delta_{\min} = 10^{-4}$) giúp loại bỏ các cải thiện giả tạo này.
+   - **Vai trò:** Khi mô hình đã đi vào vùng bình nguyên (*plateau*) mà ở đó $\mathcal{L}_{\text{val}}^{(t)}$ chỉ giảm những lượng rất nhỏ cỡ $10^{-8}$ do sai số dấu phẩy động (không mang ý nghĩa cải thiện thực tế nhưng làm kéo dài thời gian huấn luyện vô ích), tham số $\delta_{\min}$ (ví dụ $\delta_{\min} = 10^{-4}$) giúp loại bỏ các cải thiện giả tạo này.
 
 2. **Độ kiên nhẫn `patience` ($P \in \mathbb{Z}^+$):**
    Là số lượng epoch liên tiếp tối đa mà thuật toán chấp nhận cho mô hình tiếp tục huấn luyện kể từ lần cuối cùng thỏa mãn điều kiện cải thiện (1.25). Thuật toán duy trì một bộ đếm số epoch không cải thiện $c_t$ (`counter`):
@@ -299,11 +299,11 @@ Nếu chỉ dùng lệnh `break` để thoát vòng lặp mà giữ nguyên tr�
 1. **Pha lưu trữ bản sao sâu (Deep Copy) tại mỗi bước cải thiện:**  
    Mỗi khi $\mathcal{L}_{\text{val}}^{(t)} < \mathcal{L}_{\text{best}} - \delta_{\min}$, bên cạnh việc cập nhật `self.best_loss = val_loss`, `self.best_epoch = epoch` và đặt lại `self.counter = 0`, phương thức `step()` tạo một **bản sao độc lập vùng nhớ** (`np.array(val, copy=True)` cho toàn bộ các mảng $W^{[l]}, b^{[l]}$) lưu vào `self.best_weights`. Việc dùng bản sao sâu là bắt buộc vì trong Python/NumPy, nếu chỉ gán tham chiếu từ điển `self.best_weights = weights`, các phép cập nhật tại chỗ `weights["W1"] -= lr * dW1` ở những epoch tiếp theo sẽ ghi đè làm hỏng bộ trọng số tốt nhất đã lưu.
 2. **Pha khôi phục (`restore_best_weights`) sau khi dừng vòng lặp:**  
-   Ngay khi `early_stopping.step(...)` trả về `True` (hoặc khi kết thúc vòng lặp huấn luyện), mạng FNN gọi `best_w = early_stopping.restore_best_weights()` và nạp lại vào mô hình qua `model.set_weights(best_w)`, đảm bảo mô hình dùng để đánh giá trên tập Testing chính xác là trạng thái tối ưu $\Theta^{(t^*)}$ tại `best_epoch`.
+   Ngay khi `early_stopping.step(...)` trả về `True` (hoặc khi kết thúc vòng lặp huấn luyện), mạng FNN gọi `best_w = early_stopping.restore_best_weights()` và nạp lại vào mô hình qua `model.set_weights(best_w)`, đảm bảo mô hình dùng để đánh giá trên tập Test chính xác là trạng thái tối ưu $\Theta^{(t^*)}$ tại `best_epoch`.
 
 ---
 
-### 1.4. Cải tiến chương trình để cài đặt và tích hợp Early Stopping (`src/q1_fnn/early_stopping.py`)
+### 1.4. Cải tiến chương trình để cài đặt và tích hợp Early Stopping
 
 Trong mã nguồn dự án, kỹ thuật Early Stopping được đóng gói thành lớp `EarlyStopping` độc lập tại module `src/q1_fnn/early_stopping.py` và tích hợp vào phương thức `FeedforwardNN.fit()` theo quy trình tại **Thuật toán 1.2**.
 
@@ -333,7 +333,7 @@ Hàm step(epoch, val_loss, weights) ở cuối mỗi vòng lặp Epoch:
       Return False
   End If
 
-Khi vòng lặp Epoch kết thúc (do step() trả về True hoặc đạt tối đa E epochs):
+Khi vòng lặp Epoch kết thúc (do step() trả về True hoặc đạt tối đa E epoch):
   If best_weights != None then:
       Khôi phục trọng số mạng: model.set_weights(restore_best_weights())
   End If
@@ -379,7 +379,7 @@ Trong đó:
 
 Ta tiến hành lấy đạo hàm riêng của hàm mục tiêu tổng hợp $\mathcal{L}_{\text{total}}(W, b)$ trong (1.30) theo từng tham số tại tầng $l \in \{1, 2, \dots, L\}$ bất kỳ.
 
-#### a) Chứng minh đạo hàm riêng theo ma trận trọng số $W^{[l]}$:
+#### a) Chứng minh đạo hàm riêng theo ma trận trọng số $W^{[l]}$
 Xét một phần tử trọng số cụ thể $W_{p,q}^{[l]}$ tại hàng $p \in \{1, \dots, n_{l-1}\}$, cột $q \in \{1, \dots, n_l\}$ của tầng $l$. Do tính chất tuyến tính của phép lấy đạo hàm:
 
 $$\frac{\partial \mathcal{L}_{\text{total}}}{\partial W_{p,q}^{[l]}} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial W_{p,q}^{[l]}} + \frac{\partial \mathcal{L}_{L2}}{\partial W_{p,q}^{[l]}} \quad (1.31)$$
@@ -400,7 +400,7 @@ Kết hợp (1.34) với biểu thức $\nabla_{W^{[l]}} \mathcal{L}_{\text{MSE}
 
 $$\nabla_{W^{[l]}} \mathcal{L}_{\text{total}} = \nabla_{W^{[l]}} \mathcal{L}_{\text{MSE}} + \frac{\lambda}{m} W^{[l]} = \left(A^{[l-1]}\right)^T \delta^{[l]} + \frac{\lambda}{m} W^{[l]} \quad (1.35)$$
 
-#### b) Chứng minh đạo hàm riêng theo vector bias $b^{[l]}$:
+#### b) Chứng minh đạo hàm riêng theo vector bias $b^{[l]}$
 Do thành phần phạt $\mathcal{L}_{L2}(W)$ trong (1.29) hoàn toàn không chứa các biến $b_q^{[l]}$, đạo hàm riêng của $\mathcal{L}_{L2}(W)$ theo $b^{[l]}$ bằng vector không:
 
 $$\frac{\partial \mathcal{L}_{L2}}{\partial b^{[l]}} = \mathbf{0}_{1 \times n_l} \implies \nabla_{b^{[l]}} \mathcal{L}_{\text{total}} = \nabla_{b^{[l]}} \mathcal{L}_{\text{MSE}} = \mathbf{1}_m^T \delta^{[l]} \quad (1.36)$$
@@ -423,7 +423,7 @@ Biểu thức (1.38) làm sáng tỏ bản chất vật lý của tên gọi **W
 
 ---
 
-### 1.5. Cải tiến chương trình để tích hợp L2 Regularization vào quá trình huấn luyện (`src/q1_fnn/regularization.py`)
+### 1.5. Cải tiến chương trình để tích hợp L2 Regularization vào quá trình huấn luyện
 
 Để tích hợp L2 Regularization vào mạng FNN một cách mô-đun hóa và không làm thay đổi cấu trúc giao diện của mô hình cơ sở, chương trình được cải tiến thông qua module `src/q1_fnn/regularization.py` với hai hàm chuẩn hóa:
 
