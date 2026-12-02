@@ -1,0 +1,24 @@
+# Cấu hình chuẩn hóa code Python tự động cho nhóm (Ruff)
+# Cài đặt (tùy chọn): pip install ruff
+# Kiểm tra lỗi: ruff check .
+# Tự động format đồng bộ: ruff format .
+
+target-version = "py310"
+line-length = 100
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes (unused imports, undefined names)
+    "I",   # isort (sort imports consistently)
+    "UP",  # pyupgrade (modern Python type hints)
+]
+ignore = [
+    "E501", # allow slightly longer lines when math/docstrings require it
+]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
