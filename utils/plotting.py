@@ -389,10 +389,14 @@ def plot_q1_metrics_comparison(
         (axes[2], mae_vals, "Test MAE (MPa) ↓", "{:.2f}"),
     ]
 
-    for ax, vals, title, fmt in metric_specs:
+    std_keys = ["Test_MSE_std", "Test_RMSE_std", "Test_MAE_std"]
+    for (ax, vals, title, fmt), std_key in zip(metric_specs, std_keys):
+        errs = [float(r.get(std_key, 0.0)) for r in results]
         bars = ax.bar(
             x,
             vals,
+            yerr=errs if any(e > 0 for e in errs) else None,
+            capsize=4,
             color=CONFIG_COLORS[: len(labels)],
             width=0.55,
             edgecolor="black",
@@ -401,7 +405,7 @@ def plot_q1_metrics_comparison(
         ax.set_title(title, fontsize=12, fontweight="bold")
         ax.set_xticks(x)
         ax.set_xticklabels(labels, rotation=18, ha="right", fontsize=9)
-        ax.set_ylim(0, max(vals) * 1.18)
+        ax.set_ylim(0, (max(vals) + max(errs)) * 1.18)
 
         for bar, val in zip(bars, vals):
             ax.text(
@@ -415,7 +419,7 @@ def plot_q1_metrics_comparison(
             )
 
     fig.suptitle(
-        "So sánh Hiệu năng trên Tập Test — 4 Cấu hình FNN (Concrete UCI)",
+        "Test Set Performance Across 4 FNN Configurations (Concrete UCI, Mean +/- Std over 5 seeds)",
         fontsize=13,
         fontweight="bold",
         y=1.02,

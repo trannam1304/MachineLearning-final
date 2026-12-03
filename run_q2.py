@@ -17,7 +17,7 @@ from src.q2_lstm.lstm_model import (
     build_extended_lstm,
     build_regularized_lstm,
 )
-from src.q2_lstm.train_eval import evaluate_forecaster, train_forecaster
+from src.q2_lstm.train_eval import compute_pure_mse, evaluate_forecaster, train_forecaster
 from utils.plotting import (
     plot_q2_loss_curves_comparison,
     plot_q2_metrics_comparison,
@@ -51,9 +51,41 @@ def save_dataset_summary_table(summary: dict[str, object], save_path: Path) -> P
                 "Std_MW": f"{float(item['Std_MW']):.4f}",
             }
         )
-    df_summary = pd.DataFrame(rows)
-    df_summary.to_csv(save_path, index=False)
+    pd.DataFrame(rows).to_csv(save_path, index=False)
     return save_path
+
+
+def build_model_from_config(
+    kind: str, cfg: dict[str, object], input_shape: tuple[int, int]
+) -> tf.keras.Model:
+    """Build one of the three Q2 models from its configuration dictionary."""
+    if kind == "baseline":
+        return build_baseline_lstm(
+            input_shape=input_shape,
+            hidden_size=int(cfg["hidden_size"]),  # type: ignore[arg-type]
+            dropout_rate=float(cfg["dropout_rate"]),  # type: ignore[arg-type]
+            l2_reg=float(cfg["l2_reg"]),  # type: ignore[arg-type]
+            lr=float(cfg["lr"]),  # type: ignore[arg-type]
+            dense_units=int(cfg["dense_units"]),  # type: ignore[arg-type]
+        )
+    if kind == "regularized":
+        return build_regularized_lstm(
+            input_shape=input_shape,
+            hidden_size=int(cfg["hidden_size"]),  # type: ignore[arg-type]
+            dropout_rate=float(cfg["dropout_rate"]),  # type: ignore[arg-type]
+            l2_reg=float(cfg["l2_reg"]),  # type: ignore[arg-type]
+            lr=float(cfg["lr"]),  # type: ignore[arg-type]
+            dense_units=int(cfg["dense_units"]),  # type: ignore[arg-type]
+        )
+    return build_extended_lstm(
+        input_shape=input_shape,
+        hidden_sizes=tuple(cfg["hidden_sizes"]),  # type: ignore[arg-type]
+        dropout_rate=float(cfg["dropout_rate"]),  # type: ignore[arg-type]
+        l2_reg=float(cfg["l2_reg"]),  # type: ignore[arg-type]
+        lr=float(cfg["lr"]),  # type: ignore[arg-type]
+        bidirectional=bool(cfg["bidirectional"]),
+        dense_units=int(cfg["dense_units"]),  # type: ignore[arg-type]
+    )
 
 
 def run_q2_experiments() -> dict[str, object]:
@@ -64,7 +96,7 @@ def run_q2_experiments() -> dict[str, object]:
     batch_size = int(Q2_LSTM_CONFIG["batch_size"])  # type: ignore[arg-type]
 
     print("=" * 78)
-    print("QUESTION 2B — LONG SHORT-TERM MEMORY (LSTM) ON PJM HOURLY ENERGY CONSUMPTION")
+    print("QUESTION 2B - LONG SHORT-TERM MEMORY (LSTM) ON PJM HOURLY ENERGY CONSUMPTION")
     print("=" * 78)
 
     data_bundle = load_timeseries_data(
@@ -86,6 +118,9 @@ def run_q2_experiments() -> dict[str, object]:
     test_timestamps: np.ndarray = data_bundle["test_timestamps"]  # type: ignore[assignment]
     summary: dict[str, object] = data_bundle["summary"]  # type: ignore[assignment]
 
+    # Scaled MSE -> MW^2 conversion factor (MinMax range of the training target, in MW)
+    mw_scale = float(scaler.data_range_[0])  # type: ignore[union-attr]
+
     summary_csv_path = save_dataset_summary_table(
         summary, TABLES_DIR / "q2_dataset_summary.csv"
     )
@@ -95,147 +130,102 @@ def run_q2_experiments() -> dict[str, object]:
     print(f"[Data] Selected window: {summary['selected_window_rows']} hours "
           f"({summary['selected_window_start']} -> {summary['selected_window_end']})")
     print(f"[Data] Shapes: X_train={X_train.shape}, X_val={X_val.shape}, X_test={X_test.shape}")
+    print(f"[Data] MW scale (train max - min) = {mw_scale:.4f} MW")
     print(f"[Data] Saved dataset summary table -> {summary_csv_path}")
 
     input_shape = (X_train.shape[1], X_train.shape[2])
 
-    # -------------------------------------------------------------------------
-    # Configuration 1: (1) LSTM Baseline (No Dropout, No L2, No Early Stopping)
-    # -------------------------------------------------------------------------
-    cfg_base: dict[str, object] = Q2_LSTM_CONFIG["baseline"]  # type: ignore[assignment]
-    set_global_seed(RANDOM_SEED)
-    model_base = build_baseline_lstm(
-        input_shape=input_shape,
-        hidden_size=int(cfg_base["hidden_size"]),  # type: ignore[arg-type]
-        dropout_rate=float(cfg_base["dropout_rate"]),  # type: ignore[arg-type]
-        l2_reg=float(cfg_base["l2_reg"]),  # type: ignore[arg-type]
-        lr=float(cfg_base["lr"]),  # type: ignore[arg-type]
-        dense_units=int(cfg_base["dense_units"]),  # type: ignore[arg-type]
-    )
-    print(f"\n[Train] {cfg_base['name']} ...")
-    hist_base = train_forecaster(
-        model=model_base,
-        X_train=X_train,
-        y_train=y_train,
-        X_val=X_val,
-        y_val=y_val,
-        epochs=int(cfg_base["epochs"]),  # type: ignore[arg-type]
-        batch_size=batch_size,
-        use_early_stopping=bool(cfg_base["use_early_stopping"]),
-        use_lr_scheduler=bool(cfg_base["use_lr_scheduler"]),
-        verbose=0,
-    )
-    eval_base = evaluate_forecaster(model_base, X_test, y_test, scaler=scaler)
-
-    # -------------------------------------------------------------------------
-    # Configuration 2: (2) LSTM + Giảm Overfitting (Dropout + L2 + EarlyStopping)
-    # -------------------------------------------------------------------------
-    cfg_reg: dict[str, object] = Q2_LSTM_CONFIG["regularized"]  # type: ignore[assignment]
-    set_global_seed(RANDOM_SEED)
-    model_reg = build_regularized_lstm(
-        input_shape=input_shape,
-        hidden_size=int(cfg_reg["hidden_size"]),  # type: ignore[arg-type]
-        dropout_rate=float(cfg_reg["dropout_rate"]),  # type: ignore[arg-type]
-        l2_reg=float(cfg_reg["l2_reg"]),  # type: ignore[arg-type]
-        lr=float(cfg_reg["lr"]),  # type: ignore[arg-type]
-        dense_units=int(cfg_reg["dense_units"]),  # type: ignore[arg-type]
-    )
-    print(f"[Train] {cfg_reg['name']} ...")
-    hist_reg = train_forecaster(
-        model=model_reg,
-        X_train=X_train,
-        y_train=y_train,
-        X_val=X_val,
-        y_val=y_val,
-        epochs=int(cfg_reg["epochs"]),  # type: ignore[arg-type]
-        batch_size=batch_size,
-        use_early_stopping=bool(cfg_reg["use_early_stopping"]),
-        patience=int(cfg_reg["patience"]),  # type: ignore[arg-type]
-        min_delta=float(cfg_reg["min_delta"]),  # type: ignore[arg-type]
-        use_lr_scheduler=bool(cfg_reg["use_lr_scheduler"]),
-        lr_factor=float(cfg_reg["lr_factor"]),  # type: ignore[arg-type]
-        lr_patience=int(cfg_reg["lr_patience"]),  # type: ignore[arg-type]
-        verbose=0,
-    )
-    eval_reg = evaluate_forecaster(model_reg, X_test, y_test, scaler=scaler)
-
-    # -------------------------------------------------------------------------
-    # Configuration 3: (3) Stacked LSTM (2b-c Extended Model)
-    # -------------------------------------------------------------------------
-    cfg_ext: dict[str, object] = Q2_LSTM_CONFIG["extended"]  # type: ignore[assignment]
-    set_global_seed(RANDOM_SEED)
-    model_ext = build_extended_lstm(
-        input_shape=input_shape,
-        hidden_sizes=tuple(cfg_ext["hidden_sizes"]),  # type: ignore[arg-type]
-        dropout_rate=float(cfg_ext["dropout_rate"]),  # type: ignore[arg-type]
-        l2_reg=float(cfg_ext["l2_reg"]),  # type: ignore[arg-type]
-        lr=float(cfg_ext["lr"]),  # type: ignore[arg-type]
-        bidirectional=bool(cfg_ext["bidirectional"]),
-        dense_units=int(cfg_ext["dense_units"]),  # type: ignore[arg-type]
-    )
-    print(f"[Train] {cfg_ext['name']} ...")
-    hist_ext = train_forecaster(
-        model=model_ext,
-        X_train=X_train,
-        y_train=y_train,
-        X_val=X_val,
-        y_val=y_val,
-        epochs=int(cfg_ext["epochs"]),  # type: ignore[arg-type]
-        batch_size=batch_size,
-        use_early_stopping=bool(cfg_ext["use_early_stopping"]),
-        patience=int(cfg_ext["patience"]),  # type: ignore[arg-type]
-        min_delta=float(cfg_ext["min_delta"]),  # type: ignore[arg-type]
-        use_lr_scheduler=bool(cfg_ext["use_lr_scheduler"]),
-        lr_factor=float(cfg_ext["lr_factor"]),  # type: ignore[arg-type]
-        lr_patience=int(cfg_ext["lr_patience"]),  # type: ignore[arg-type]
-        verbose=0,
-    )
-    eval_ext = evaluate_forecaster(model_ext, X_test, y_test, scaler=scaler)
-
-    # -------------------------------------------------------------------------
-    # Summarize results & save CSV table (rounded to 4 decimals)
-    # -------------------------------------------------------------------------
-    runs = [
-        (str(cfg_base["name"]), hist_base, eval_base),
-        (str(cfg_reg["name"]), hist_reg, eval_reg),
-        (str(cfg_ext["name"]), hist_ext, eval_ext),
+    experiments = [
+        ("baseline", Q2_LSTM_CONFIG["baseline"]),
+        ("regularized", Q2_LSTM_CONFIG["regularized"]),
+        ("extended", Q2_LSTM_CONFIG["extended"]),
     ]
 
+    histories_map: dict[str, dict[str, object]] = {}
+    predictions_map: dict[str, np.ndarray] = {}
     raw_results: list[dict[str, object]] = []
-    formatted_rows: list[dict[str, str | int]] = []
+    y_true_mw: np.ndarray | None = None
 
-    for model_name, hist, ev in runs:
-        row_num = {
-            "Model": model_name,
-            "Num_Params": int(hist["num_params"]),
-            "Epochs_Run": int(hist["epochs_run"]),
-            "Best_Epoch": int(hist["best_epoch"]),
-            "Train_Time_Sec": float(hist["train_time_sec"]),
-            "Train_Loss_Final": float(hist["train_loss_final"]),
-            "Val_Loss_Best": float(hist["val_loss_best"]),
-            "Val_Loss_Final": float(hist["val_loss_final"]),
-            "Test_MSE": float(ev["mse"]),
-            "Test_RMSE": float(ev["rmse"]),
-            "Test_MAE": float(ev["mae"]),
-            "Test_R2": float(ev["r2"]),
-        }
-        raw_results.append(row_num)
-        formatted_rows.append(
+    for kind, cfg_obj in experiments:
+        cfg: dict[str, object] = cfg_obj  # type: ignore[assignment]
+        name = str(cfg["name"])
+
+        # Same seed for every model so differences come from the setup, not from initialization.
+        set_global_seed(RANDOM_SEED)
+        model = build_model_from_config(kind, cfg, input_shape)
+        print(f"\n[Train] {name} ...")
+        hist = train_forecaster(
+            model=model,
+            X_train=X_train,
+            y_train=y_train,
+            X_val=X_val,
+            y_val=y_val,
+            epochs=int(cfg["epochs"]),  # type: ignore[arg-type]
+            batch_size=batch_size,
+            use_early_stopping=bool(cfg["use_early_stopping"]),
+            patience=int(cfg.get("patience", 10)),  # type: ignore[arg-type]
+            min_delta=float(cfg.get("min_delta", 1e-5)),  # type: ignore[arg-type]
+            use_lr_scheduler=bool(cfg["use_lr_scheduler"]),
+            lr_factor=float(cfg.get("lr_factor", 0.5)),  # type: ignore[arg-type]
+            lr_patience=int(cfg.get("lr_patience", 4)),  # type: ignore[arg-type]
+            verbose=0,
+        )
+        ev = evaluate_forecaster(model, X_test, y_test, scaler=scaler)
+
+        # Pure MSE (no L2 penalty, no dropout) of the final weights on Train and Val,
+        # measured identically for all models so the comparison is fair.
+        train_pure = compute_pure_mse(model, X_train, y_train, mw_scale)
+        val_pure = compute_pure_mse(model, X_val, y_val, mw_scale)
+
+        print(f"        epochs_run={hist['epochs_run']} best_epoch={hist['best_epoch']} "
+              f"train_mse={train_pure['mse_scaled']:.6f} val_mse={val_pure['mse_scaled']:.6f}")
+
+        histories_map[name] = hist
+        predictions_map[name] = ev["y_pred"]  # type: ignore[assignment]
+        if y_true_mw is None:
+            y_true_mw = ev["y_true"]  # type: ignore[assignment]
+
+        raw_results.append(
             {
-                "Model": model_name,
-                "Num_Params": int(hist["num_params"]),
-                "Epochs_Run": int(hist["epochs_run"]),
-                "Best_Epoch": int(hist["best_epoch"]),
-                "Train_Time_Sec": f"{float(hist['train_time_sec']):.4f}",
-                "Train_Loss_Final": f"{float(hist['train_loss_final']):.4f}",
-                "Val_Loss_Best": f"{float(hist['val_loss_best']):.4f}",
-                "Val_Loss_Final": f"{float(hist['val_loss_final']):.4f}",
-                "Test_MSE": f"{float(ev['mse']):.4f}",
-                "Test_RMSE": f"{float(ev['rmse']):.4f}",
-                "Test_MAE": f"{float(ev['mae']):.4f}",
-                "Test_R2": f"{float(ev['r2']):.4f}",
+                "Model": name,
+                "Num_Params": int(hist["num_params"]),  # type: ignore[arg-type]
+                "Max_Epochs": int(cfg["epochs"]),  # type: ignore[arg-type]
+                "Epochs_Run": int(hist["epochs_run"]),  # type: ignore[arg-type]
+                "Best_Epoch": int(hist["best_epoch"]),  # type: ignore[arg-type]
+                "Train_Time_Sec": float(hist["train_time_sec"]),  # type: ignore[arg-type]
+                "Train_MSE_Scaled": train_pure["mse_scaled"],
+                "Val_MSE_Scaled": val_pure["mse_scaled"],
+                "Val_MSE_Best_Scaled": float(hist["val_loss_best"]),  # type: ignore[arg-type]
+                "Val_MSE_LastEpoch_Scaled": float(hist["val_loss_final"]),  # type: ignore[arg-type]
+                "Train_MSE_MW2": train_pure["mse_mw2"],
+                "Val_MSE_MW2": val_pure["mse_mw2"],
+                "Test_MSE": float(ev["mse"]),  # type: ignore[arg-type]
+                "Test_RMSE": float(ev["rmse"]),  # type: ignore[arg-type]
+                "Test_MAE": float(ev["mae"]),  # type: ignore[arg-type]
+                "Test_R2": float(ev["r2"]),  # type: ignore[arg-type]
             }
         )
+
+    # -------------------------------------------------------------------------
+    # Save results table: scaled MSE with 6 decimals, MW^2 / MW metrics with 4 decimals
+    # -------------------------------------------------------------------------
+    six_dec_cols = [
+        "Train_MSE_Scaled",
+        "Val_MSE_Scaled",
+        "Val_MSE_Best_Scaled",
+        "Val_MSE_LastEpoch_Scaled",
+    ]
+    formatted_rows: list[dict[str, object]] = []
+    for row in raw_results:
+        out: dict[str, object] = {}
+        for key, value in row.items():
+            if key in six_dec_cols:
+                out[key] = f"{float(value):.6f}"  # type: ignore[arg-type]
+            elif isinstance(value, float):
+                out[key] = f"{value:.4f}"
+            else:
+                out[key] = value
+        formatted_rows.append(out)
 
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     results_csv_path = TABLES_DIR / "q2_results_comparison.csv"
@@ -243,7 +233,7 @@ def run_q2_experiments() -> dict[str, object]:
     df_results.to_csv(results_csv_path, index=False)
 
     print("\n" + "=" * 78)
-    print("EXPERIMENTAL RESULTS SUMMARY (TEST SET IN ORIGINAL MW UNITS)")
+    print("EXPERIMENTAL RESULTS SUMMARY (PURE MSE; TEST SET IN ORIGINAL MW UNITS)")
     print("=" * 78)
     print(df_results.to_string(index=False))
     print(f"\n[Table] Saved comparison results -> {results_csv_path}")
@@ -252,28 +242,16 @@ def run_q2_experiments() -> dict[str, object]:
     # Generate 300-DPI publication figures
     # -------------------------------------------------------------------------
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    histories_map = {
-        str(cfg_base["name"]): hist_base,
-        str(cfg_reg["name"]): hist_reg,
-        str(cfg_ext["name"]): hist_ext,
-    }
     fig_loss_path = plot_q2_loss_curves_comparison(
         histories_map, FIGURES_DIR / "q2_loss_curves_comparison.png"
     )
-
-    predictions_map = {
-        str(cfg_base["name"]): eval_base["y_pred"],  # type: ignore[dict-item]
-        str(cfg_reg["name"]): eval_reg["y_pred"],  # type: ignore[dict-item]
-        str(cfg_ext["name"]): eval_ext["y_pred"],  # type: ignore[dict-item]
-    }
     fig_pred_path = plot_q2_pred_vs_actual(
         timestamps=test_timestamps,
-        y_true=eval_base["y_true"],  # type: ignore[arg-type]
-        predictions=predictions_map,  # type: ignore[arg-type]
+        y_true=y_true_mw,  # type: ignore[arg-type]
+        predictions=predictions_map,
         save_path=FIGURES_DIR / "q2_pred_vs_actual_test.png",
         num_hours=168,
     )
-
     fig_bar_path = plot_q2_metrics_comparison(
         raw_results, FIGURES_DIR / "q2_metrics_bar_comparison.png"
     )
@@ -287,7 +265,7 @@ def run_q2_experiments() -> dict[str, object]:
         "results": raw_results,
         "histories": histories_map,
         "predictions": predictions_map,
-        "y_true": eval_base["y_true"],
+        "y_true": y_true_mw,
         "test_timestamps": test_timestamps,
     }
 

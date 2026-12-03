@@ -56,8 +56,14 @@ MIN_DELTA: float = 1e-4
 LAMBDA_L2: float = 0.05
 
 # ============================================================================
-# Question 2b — Long Short-Term Memory (LSTM) Configuration [Nam - TV3]
+# Question 2b - Long Short-Term Memory (LSTM) Configuration [Nam - TV3]
 # ============================================================================
+# Shared Q2 training schedule. EarlyStopping monitors the PURE validation MSE
+# (metric "val_mse", without the L2 penalty) so that all models are compared fairly.
+MAX_EPOCHS: int = 100
+ES_PATIENCE: int = 10
+ES_MIN_DELTA: float = 1e-5  # In scaled-MSE units (targets are MinMax-scaled to [0, 1])
+
 Q2_LSTM_CONFIG: dict[str, object] = {
     "random_seed": RANDOM_SEED,
     "csv_path": DATA_RAW_DIR / "PJME_hourly.csv",
@@ -77,7 +83,8 @@ Q2_LSTM_CONFIG: dict[str, object] = {
         "dropout_rate": 0.0,
         "l2_reg": 0.0,
         "lr": 2e-3,
-        "epochs": 40,
+        # Long run without Early Stopping so that overfitting becomes visible.
+        "epochs": MAX_EPOCHS,
         "use_early_stopping": False,
         "use_lr_scheduler": False,
     },
@@ -85,13 +92,13 @@ Q2_LSTM_CONFIG: dict[str, object] = {
         "name": "(2) LSTM + Giảm Overfitting",
         "hidden_size": 64,
         "dense_units": 64,
-        "dropout_rate": 0.1,
-        "l2_reg": 1e-6,
+        "dropout_rate": 0.2,
+        "l2_reg": 1e-5,
         "lr": 2e-3,
-        "epochs": 40,
+        "epochs": MAX_EPOCHS,
         "use_early_stopping": True,
-        "patience": 8,
-        "min_delta": 1e-6,
+        "patience": ES_PATIENCE,
+        "min_delta": ES_MIN_DELTA,
         "use_lr_scheduler": True,
         "lr_factor": 0.5,
         "lr_patience": 4,
@@ -100,14 +107,14 @@ Q2_LSTM_CONFIG: dict[str, object] = {
         "name": "(3) Stacked LSTM (2b-c)",
         "hidden_sizes": (64, 64),
         "dense_units": 64,
-        "dropout_rate": 0.1,
-        "l2_reg": 1e-6,
+        "dropout_rate": 0.2,
+        "l2_reg": 1e-5,
         "lr": 3e-3,
-        "epochs": 40,
+        "epochs": MAX_EPOCHS,
         "bidirectional": False,
         "use_early_stopping": True,
-        "patience": 8,
-        "min_delta": 1e-6,
+        "patience": ES_PATIENCE,
+        "min_delta": ES_MIN_DELTA,
         "use_lr_scheduler": True,
         "lr_factor": 0.5,
         "lr_patience": 4,

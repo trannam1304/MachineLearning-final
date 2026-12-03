@@ -155,8 +155,13 @@ class FeedforwardNN:
         self,
         y_true: np.ndarray,
         cache: dict[str, np.ndarray],
+        l2_num_samples: int | None = None,
     ) -> dict[str, np.ndarray]:
         """Compute gradients of the objective w.r.t. all weights and biases via Chain Rule.
+
+        The L2 term is dW += (lambda_l2 / m_l2) * W with m_l2 = l2_num_samples
+        (defaults to the number of rows of y_true). fit() passes the full training
+        set size so the gradient matches the penalty used in compute_objective.
 
         Args:
             y_true: Ground-truth targets of shape (m, 1).
@@ -166,6 +171,7 @@ class FeedforwardNN:
             Dictionary mapping 'dW{l}' and 'db{l}' to gradient arrays.
         """
         num_samples = y_true.shape[0]
+        l2_m = num_samples if l2_num_samples is None else int(l2_num_samples)
         grads: dict[str, np.ndarray] = {}
 
         y_pred = cache[f"A{self.num_layers}"]
@@ -180,7 +186,7 @@ class FeedforwardNN:
             db = np.sum(dz, axis=0, keepdims=True)
 
             if self.lambda_l2 > 0.0 and self.l2_grad_fn is not None:
-                dw = dw + self.l2_grad_fn(w, self.lambda_l2, num_samples)
+                dw = dw + self.l2_grad_fn(w, self.lambda_l2, l2_m)
 
             grads[f"dW{layer_idx}"] = dw
             grads[f"db{layer_idx}"] = db
@@ -254,7 +260,7 @@ class FeedforwardNN:
                 y_batch = y_shuffled[start:end]
 
                 _, cache = self._forward_with_cache(X_batch)
-                grads = self.backward(y_batch, cache)
+                grads = self.backward(y_batch, cache, l2_num_samples=num_train)
                 self._update_parameters(grads)
 
             y_train_pred = self.predict(X_tr)

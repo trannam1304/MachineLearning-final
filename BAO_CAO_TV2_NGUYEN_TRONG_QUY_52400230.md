@@ -16,7 +16,7 @@
 
 Mạng nơ-ron truyền thẳng nhiều tầng ẩn (*Multi-layer Feedforward Neural Network* – FNN, hay còn gọi là *Multi-Layer Perceptron* – MLP) là một mô hình học sâu có cấu trúc đồ thị có hướng không chu trình (*Directed Acyclic Graph*). Trong mạng FNN, luồng thông tin chỉ di chuyển theo một chiều duy nhất từ tầng đầu vào (*Input Layer*), đi qua liên tiếp các tầng ẩn (*Hidden Layers*) và kết thúc tại tầng đầu ra (*Output Layer*), hoàn toàn không có các kết nối phản hồi (*feedback loops*) như trong mạng nơ-ron hồi quy (RNN).
 
-Xét bài toán hồi quy có giám sát với tập dữ liệu huấn luyện gồm $m$ mẫu quan sát $\mathcal{D} = \left\{\left(x^{(i)}, y^{(i)}\right)\right\}_{i=1}^{m}$, trong đó mỗi mẫu đầu vào $x^{(i)} \in \mathbb{R}^{1 \times d}$ là một vector hàng chứa $d$ đặc trưng số liên tục (với bộ dữ liệu *Concrete Compressive Strength* UCI #165, $d = 8$ đặc trưng thành phần cấp phối và tuổi bê tông), còn $y^{(i)} \in \mathbb{R}$ là biến mục tiêu liên tục cần dự báo (cường độ chịu nén bê tông, tính bằng MPa). Khi biểu diễn ở dạng ma trận hóa trên toàn bộ tập (hoặc một mini-batch) gồm $m$ mẫu, dữ liệu đầu vào và nhãn thực tế có dạng:
+Xét bài toán hồi quy có giám sát với tập dữ liệu huấn luyện gồm $m$ mẫu quan sát $\mathcal{D} = \left\{\left(x^{(i)}, y^{(i)}\right)\right\}_{i=1}^{m}$, trong đó mỗi mẫu đầu vào $x^{(i)} \in \mathbb{R}^{1 \times d}$ là một vector hàng chứa $d$ đặc trưng số liên tục (với bộ dữ liệu *Concrete Compressive Strength* UCI #165 [1], $d = 8$ đặc trưng thành phần cấp phối và tuổi bê tông), còn $y^{(i)} \in \mathbb{R}$ là biến mục tiêu liên tục cần dự báo (cường độ chịu nén bê tông, tính bằng MPa). Khi biểu diễn ở dạng ma trận hóa trên toàn bộ tập (hoặc một mini-batch) gồm $m$ mẫu, dữ liệu đầu vào và nhãn thực tế có dạng:
 
 $$X = \begin{bmatrix} x^{(1)} \\ x^{(2)} \\ \vdots \\ x^{(m)} \end{bmatrix} \in \mathbb{R}^{m \times d}, \quad y = \begin{bmatrix} y^{(1)} \\ y^{(2)} \\ \vdots \\ y^{(m)} \end{bmatrix} \in \mathbb{R}^{m \times 1} \quad (1.1)$$
 
@@ -108,7 +108,7 @@ Hai dạng trên hoàn toàn tương đương về mặt cực trị toán học
 
 ### 1.4. Chứng minh thuật toán Lan truyền ngược (Backpropagation) bằng quy tắc đạo hàm hàm hợp (Chain Rule)
 
-Mục tiêu của thuật toán lan truyền ngược (*Backpropagation*) là tính chính xác các ma trận đạo hàm riêng $\nabla_{W^{[l]}} \mathcal{L}_{\text{MSE}} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial W^{[l]}}$ và $\nabla_{b^{[l]}} \mathcal{L}_{\text{MSE}} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial b^{[l]}}$ tại mọi tầng $l = L, L-1, \dots, 1$ chỉ bằng một lượt truyền ngược từ tầng đầu ra về tầng đầu vào.
+Mục tiêu của thuật toán lan truyền ngược (*Backpropagation*) [2] là tính chính xác các ma trận đạo hàm riêng $\nabla_{W^{[l]}} \mathcal{L}_{\text{MSE}} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial W^{[l]}}$ và $\nabla_{b^{[l]}} \mathcal{L}_{\text{MSE}} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial b^{[l]}}$ tại mọi tầng $l = L, L-1, \dots, 1$ chỉ bằng một lượt truyền ngược từ tầng đầu ra về tầng đầu vào.
 
 Đặt đại lượng trung gian $\delta^{[l]} \in \mathbb{R}^{m \times n_l}$ là **ma trận tín hiệu sai số cục bộ** (*local error signal*) tại tầng $l$, được định nghĩa là đạo hàm riêng của hàm mất mát $\mathcal{L}_{\text{MSE}}$ theo biến tiền kích hoạt $Z^{[l]}$:
 
@@ -180,7 +180,7 @@ $$\frac{\partial \mathcal{L}_{\text{MSE}}}{\partial b_q^{[l]}} = \sum_{i=1}^{m} 
 
 Khi viết dưới dạng vector hàng kích thước $1 \times n_l$ (tương ứng phép lấy tổng dọc theo trục mẫu `np.sum(dZ, axis=0, keepdims=True)` trong NumPy), ta thu được:
 
-$$\nabla_{b^{[l]}} \mathcal{L}_{\text{MSE}} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial b^{[l]}} = \mathbf{1}_m^T \delta^{[l]} = \sum_{i=1}^{m} \delta_{i,:}^{[l]} \in \mathbb{R}^{1 \times n_l} \quad (1.24)$$
+$$\nabla_{b^{[l]}} \mathcal{L}_{\text{MSE}} = \frac{\partial \mathcal{L}_{\text{MSE}}}{\partial b^{[l]}} = \mathbf{1}_m^T \delta^{[l]} = \left(\sum_{i=1}^{m} \delta_{i,:}^{[l]}\right) \in \mathbb{R}^{1 \times n_l} \quad (1.24)$$
 
 *(Điều phải chứng minh).*
 
@@ -269,7 +269,7 @@ Khi huấn luyện mạng FNN có nhiều tầng ẩn với dung lượng biểu
 1. **Giai đoạn học quy luật tổng quát ($t \le t^*$):** Cả lỗi huấn luyện $\mathcal{L}_{\text{train}}^{(t)}$ và lỗi thẩm định $\mathcal{L}_{\text{val}}^{(t)}$ đều giảm đều đặn. Mô hình đang học các mối quan hệ vật lý thực sự giữa các thành phần cấp phối bê tông và cường độ chịu nén.
 2. **Giai đoạn quá khớp ($t > t^*$):** Sau thời điểm tối ưu $t^*$, lỗi huấn luyện $\mathcal{L}_{\text{train}}^{(t)}$ vẫn tiếp tục giảm tiệm cận về $0$ (mạng bắt đầu "học thuộc lòng" cả nhiễu ngẫu nhiên và điểm dị biệt trong tập Train), nhưng lỗi trên tập thẩm định độc lập $\mathcal{L}_{\text{val}}^{(t)}$ bắt đầu chững lại rồi **tăng ngược trở lên**. Khoảng cách $\mathcal{L}_{\text{val}}^{(t)} - \mathcal{L}_{\text{train}}^{(t)}$ ngày càng giãn rộng, làm suy giảm nghiêm trọng khả năng tổng quát hóa trên tập kiểm thử (Test).
 
-**Early Stopping (Dừng sớm)** là một kỹ thuật chính quy hóa theo thời gian (*temporal regularization*) nhằm tự động nhận diện điểm uốn $t^*$ trên đường cong $\mathcal{L}_{\text{val}}^{(t)}$. Thay vì để mạng chạy hết toàn bộ số epoch tối đa $E$ đã khai báo, thuật toán liên tục giám sát $\mathcal{L}_{\text{val}}^{(t)}$ ở cuối mỗi epoch, lưu lại trạng thái tham số tại thời điểm đạt lỗi thẩm định thấp nhất $\mathcal{L}_{\text{best}}$, và chủ động ngắt vòng lặp huấn luyện ngay khi có bằng chứng thống kê cho thấy $\mathcal{L}_{\text{val}}^{(t)}$ không còn khả năng cải thiện thêm.
+**Early Stopping (Dừng sớm)** [4] là một kỹ thuật chính quy hóa theo thời gian (*temporal regularization*) nhằm tự động nhận diện điểm uốn $t^*$ trên đường cong $\mathcal{L}_{\text{val}}^{(t)}$. Thay vì để mạng chạy hết toàn bộ số epoch tối đa $E$ đã khai báo, thuật toán liên tục giám sát $\mathcal{L}_{\text{val}}^{(t)}$ ở cuối mỗi epoch, lưu lại trạng thái tham số tại thời điểm đạt lỗi thẩm định thấp nhất $\mathcal{L}_{\text{best}}$, và chủ động ngắt vòng lặp huấn luyện ngay khi có bằng chứng thống kê cho thấy $\mathcal{L}_{\text{val}}^{(t)}$ không còn khả năng cải thiện thêm.
 
 ---
 
@@ -346,7 +346,7 @@ Khi vòng lặp Epoch kết thúc (do step() trả về True hoặc đạt tối
 
 ### 1.1. Nguyên lý hoạt động và cơ sở toán học của L2 Regularization
 
-Nếu như Early Stopping kiểm soát hiện tượng Overfitting theo trục thời gian huấn luyện, thì **L2 Regularization** (còn gọi là *Weight Decay* trong mạng nơ-ron hay *Ridge Penalty* trong hồi quy tuyến tính) kiểm soát trực tiếp **không gian tham số** của mô hình.
+Nếu như Early Stopping [4] kiểm soát hiện tượng Overfitting theo trục thời gian huấn luyện, thì **L2 Regularization** (còn gọi là *Weight Decay* trong mạng nơ-ron hay *Ridge Penalty* trong hồi quy tuyến tính) [5] kiểm soát trực tiếp **không gian tham số** của mô hình.
 
 Khi mạng FNN bị quá khớp trên dữ liệu huấn luyện có nhiễu, một số phần tử trọng số $W_{j,k}^{[l]}$ thường phát triển tới giá trị tuyệt đối rất lớn để ép mặt cong dự đoán uốn lượn gấp khúc đi qua từng điểm dữ liệu huấn luyện. Khi trọng số lớn, một biến thiên rất nhỏ $\Delta x$ ở đầu vào cũng gây ra dao động lớn ở đầu ra $\Delta \hat{y}$, dẫn đến phương sai (*variance*) của mô hình trên tập dữ liệu mới rất cao.
 
@@ -361,7 +361,7 @@ Ma trận trọng số $W^{[l]}$ quyết định độ dốc (*slope*) và độ
 
 ### 1.2. Xây dựng hàm mục tiêu tổng hợp kết hợp MSE và L2 Regularization
 
-Gọi $\lambda \ge 0$ (`lambda_l2`) là siêu tham số điều chỉnh cường độ chính quy hóa (*regularization strength*). Thành phần phạt L2 chuẩn hóa trên $m$ mẫu dữ liệu được định nghĩa là:
+Gọi $\lambda \ge 0$ (`lambda_l2`) là siêu tham số điều chỉnh cường độ chính quy hóa (*regularization strength*). Thành phần phạt L2 chuẩn hóa trên $m = N_{\text{train}}$ mẫu dữ liệu huấn luyện (trong mã nguồn là `num_train = 721`, dùng nhất quán cho cả hàm mục tiêu `compute_objective` và đạo hàm ngược `backward`) được định nghĩa là:
 
 $$\mathcal{L}_{L2}(W) = \frac{\lambda}{2m} \sum_{l=1}^{L} \left\|W^{[l]}\right\|_F^2 = \frac{\lambda}{2m} \sum_{l=1}^{L} \sum_{p=1}^{n_{l-1}} \sum_{q=1}^{n_l} \left(W_{p,q}^{[l]}\right)^2 \quad (1.29)$$
 
@@ -433,9 +433,9 @@ Biểu thức (1.38) làm sáng tỏ bản chất vật lý của tên gọi **W
    - Giá trị trả về từ `compute_l2_loss(weights, lambda_l2, num_samples)` được cộng trực tiếp vào $\mathcal{L}_{\text{MSE}}$ để tạo thành hàm mục tiêu tổng hợp $\mathcal{L}_{\text{total}}$.
 
 2. **Tích hợp vào bước Lan truyền ngược (`compute_l2_grad`):**
-   - Trong vòng lặp truyền ngược qua từng tầng $l = L, L-1, \dots, 1$, sau khi tính xong gradient của sai số dự đoán $\nabla_{W^{[l]}} \mathcal{L}_{\text{MSE}} = \left(A^{[l-1]}\right)^T \delta^{[l]}$, chương trình gọi `compute_l2_grad(W[l], lambda_l2, m)` để cộng thêm số hạng $\frac{\lambda}{m} W^{[l]}$ vào `dW[l]` trước khi cập nhật Gradient Descent:
+   - Trong vòng lặp truyền ngược qua từng tầng $l = L, L-1, \dots, 1$, sau khi tính xong gradient của sai số dự đoán $\nabla_{W^{[l]}} \mathcal{L}_{\text{MSE}} = \left(A^{[l-1]}\right)^T \delta^{[l]}$ (với $\delta^{[L]} = \frac{2}{B}(\hat{y} - y)$ chuẩn hóa theo kích thước mini-batch $B$), chương trình gọi `compute_l2_grad(W[l], lambda_l2, l2_m)` với `l2_m = N_train` (khớp tuyệt đối với $m = N_{\text{train}}$ trong hàm mục tiêu `compute_objective`) để cộng thêm số hạng $\frac{\lambda}{m} W^{[l]}$ vào `dW[l]` trước khi cập nhật Gradient Descent:
      ```python
-     dW_l = (A_prev.T @ dZ_l) + compute_l2_grad(W_l, self.lambda_l2, num_samples)
+     dW_l = (A_prev.T @ dZ_l) + compute_l2_grad(W_l, self.lambda_l2, l2_m)
      db_l = np.sum(dZ_l, axis=0, keepdims=True)
      ```
    - Khi cấu hình mạng ở chế độ không dùng L2 (`lambda_l2 = 0.0`), cả hai hàm `compute_l2_loss` và `compute_l2_grad` tự động trả về `0.0` và ma trận không $\mathbf{0}$, cho phép cùng một lớp `FeedforwardNN` chạy liền mạch cả 4 cấu hình thực nghiệm `(i)`, `(ii)`, `(iii)` và `(iv)` ở Mục `1e`.

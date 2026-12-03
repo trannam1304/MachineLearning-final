@@ -15,10 +15,10 @@ def train_forecaster(
     y_train: np.ndarray,
     X_val: np.ndarray,
     y_val: np.ndarray,
-    epochs: int = 45,
+    epochs: int = 100,
     batch_size: int = 128,
     use_early_stopping: bool = False,
-    patience: int = 8,
+    patience: int = 10,
     min_delta: float = 1e-5,
     use_lr_scheduler: bool = False,
     lr_factor: float = 0.5,
@@ -45,8 +45,10 @@ def train_forecaster(
 
     Returns:
         Dictionary containing:
-            - 'train_loss': List of training MSE values per epoch.
-            - 'val_loss': List of validation MSE values per epoch.
+            - 'train_loss': Per-epoch PURE training MSE (scaled units, no L2 penalty).
+            - 'val_loss': Per-epoch PURE validation MSE (scaled units, no L2 penalty).
+            - 'train_total_loss': Per-epoch Keras total training loss (MSE + L2 penalty).
+            - 'val_total_loss': Per-epoch Keras total validation loss (MSE + L2 penalty).
             - 'epochs_run': Total epochs executed.
             - 'best_epoch': 1-based epoch index achieving lowest validation loss.
             - 'train_loss_final': Training loss at the final/selected epoch.
@@ -60,7 +62,7 @@ def train_forecaster(
     if use_early_stopping:
         callbacks.append(
             tf.keras.callbacks.EarlyStopping(
-                monitor="val_loss",
+                monitor="val_mse",
                 patience=patience,
                 min_delta=min_delta,
                 restore_best_weights=True,
@@ -71,7 +73,7 @@ def train_forecaster(
     if use_lr_scheduler:
         callbacks.append(
             tf.keras.callbacks.ReduceLROnPlateau(
-                monitor="val_loss",
+                monitor="val_mse",
                 factor=lr_factor,
                 patience=lr_patience,
                 min_lr=1e-5,
@@ -80,6 +82,10 @@ def train_forecaster(
         )
 
     start_time = time.perf_counter()
+    # shuffle=False keeps the chronological order of the training windows inside every epoch.
+    # Time-series samples are temporally correlated, so the order is preserved to mimic real
+    # forecasting. Windows are already self-contained (each holds its own seq_len history), so
+    # no information leaks between samples; the split itself is chronological as well.
     history_obj = model.fit(
         X_train,
         y_train,
@@ -92,14 +98,19 @@ def train_forecaster(
     )
     elapsed_sec = float(time.perf_counter() - start_time)
 
-    train_loss = [float(v) for v in history_obj.history["loss"]]
-    val_loss = [float(v) for v in history_obj.history["val_loss"]]
+    # Pure MSE (metric) is used for curves and model selection; total loss adds the L2 penalty.
+    train_loss = [float(v) for v in history_obj.history["mse"]]
+    val_loss = [float(v) for v in history_obj.history["val_mse"]]
+    train_total_loss = [float(v) for v in history_obj.history["loss"]]
+    val_total_loss = [float(v) for v in history_obj.history["val_loss"]]
     best_idx = int(np.argmin(val_loss))
     selected_idx = best_idx if use_early_stopping else (len(val_loss) - 1)
 
     return {
         "train_loss": train_loss,
         "val_loss": val_loss,
+        "train_total_loss": train_total_loss,
+        "val_total_loss": val_total_loss,
         "epochs_run": int(len(train_loss)),
         "best_epoch": int(best_idx + 1),
         "selected_epoch": int(selected_idx + 1),
@@ -159,3 +170,32 @@ def evaluate_forecaster(
         "y_true": y_true_eval,
         "y_pred": y_pred_eval,
     }
+
+
+def compute_pure_mse(
+    model: object,
+    X: np.ndarray,
+    y: np.ndarray,
+    mw_scale: float = 1.0,
+    batch_size: int = 1024,
+) -> dict[str, float]:
+    """Compute the pure MSE (no L2 penalty, no dropout) of a model in inference mode.
+
+    Args:
+        model: Trained forecaster exposing a .predict(X) method.
+        X: Input sequences of shape (N, seq_len, num_features).
+        y: Scaled targets of shape (N,).
+        mw_scale: Data range (max - min) of the training target in MW, used to convert the
+            scaled MSE to physical MW^2 units: MSE_MW2 = MSE_scaled * mw_scale ** 2.
+        batch_size: Prediction batch size.
+
+    Returns:
+        Dictionary with 'mse_scaled' (scaled units) and 'mse_mw2' (MW^2).
+    """
+    y_pred = np.asarray(
+        model.predict(X, batch_size=batch_size, verbose=0),  # type: ignore[union-attr]
+        dtype=np.float64,
+    ).ravel()
+    y_true = np.asarray(y, dtype=np.float64).ravel()
+    mse_scaled = float(np.mean((y_true - y_pred) ** 2))
+    return {"mse_scaled": mse_scaled, "mse_mw2": mse_scaled * float(mw_scale) ** 2}
