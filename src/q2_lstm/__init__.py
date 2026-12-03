@@ -1,4 +1,4 @@
-"""Question 2b — Long Short-Term Memory (LSTM) time-series forecasting package."""
+"""Question 2b - Long Short-Term Memory (LSTM) time-series forecasting package."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "build_extended_lstm": ("src.q2_lstm.lstm_model", "build_extended_lstm"),
     "train_forecaster": ("src.q2_lstm.train_eval", "train_forecaster"),
     "evaluate_forecaster": ("src.q2_lstm.train_eval", "evaluate_forecaster"),
+    "compute_pure_mse": ("src.q2_lstm.train_eval", "compute_pure_mse"),
 }
 
 __all__ = list(_EXPORTS.keys())
