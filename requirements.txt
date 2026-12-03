@@ -1,5 +1,11 @@
-tensorflow>=2.15.0
-numpy>=1.24.0
-pandas>=2.0.0
-scikit-learn>=1.3.0
-matplotlib>=3.7.0
+# === Question 1: FNN regression (pure NumPy; no deep-learning libraries) ===
+numpy>=1.24.0,<3.0
+pandas>=2.0.0,<3.0
+matplotlib>=3.7.0,<4.0
+scikit-learn>=1.3.0,<2.0
+xlrd>=2.0.1,<3.0
+
+# === Question 2b: LSTM time-series forecasting ===
+# TensorFlow is used ONLY for Question 2b (src/q2_lstm/ and run_q2.py), never in Question 1.
+# Bounded to the Keras 2/3 API range this code was written against (Python 3.10 - 3.12).
+tensorflow>=2.15.0,<2.20

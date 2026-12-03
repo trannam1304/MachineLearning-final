@@ -10,8 +10,8 @@ def build_baseline_lstm(
     hidden_size: int = 64,
     dropout_rate: float = 0.0,
     l2_reg: float = 0.0,
-    lr: float = 1e-3,
-    dense_units: int = 32,
+    lr: float = 2e-3,
+    dense_units: int = 64,
 ) -> tf.keras.Model:
     """Build single-layer Keras LSTM baseline model compiled with MSE loss.
 
@@ -56,17 +56,21 @@ def build_baseline_lstm(
     model.compile(
         optimizer=tf.keras.optimizers.Adam(learning_rate=lr),
         loss="mse",
-        metrics=[tf.keras.metrics.MeanAbsoluteError(name="mae")],
+        metrics=[
+            # Pure MSE without the L2 penalty (the Keras total loss includes regularization).
+            tf.keras.metrics.MeanSquaredError(name="mse"),
+            tf.keras.metrics.MeanAbsoluteError(name="mae"),
+        ],
     )
     return model
 
 
 def build_regularized_lstm(
     input_shape: tuple[int, int],
-    hidden_size: int = 128,
+    hidden_size: int = 64,
     dropout_rate: float = 0.2,
-    l2_reg: float = 1e-4,
-    lr: float = 1e-3,
+    l2_reg: float = 1e-5,
+    lr: float = 2e-3,
     dense_units: int = 64,
 ) -> tf.keras.Model:
     """Build single-layer LSTM with Dropout and L2 Regularization to mitigate overfitting.
@@ -94,10 +98,10 @@ def build_regularized_lstm(
 
 def build_extended_lstm(
     input_shape: tuple[int, int],
-    hidden_sizes: tuple[int, int] = (64, 32),
+    hidden_sizes: tuple[int, int] = (64, 64),
     dropout_rate: float = 0.2,
-    l2_reg: float = 1e-4,
-    lr: float = 1e-3,
+    l2_reg: float = 1e-5,
+    lr: float = 3e-3,
     bidirectional: bool = False,
     dense_units: int = 64,
 ) -> tf.keras.Model:
@@ -168,6 +172,10 @@ def build_extended_lstm(
     model.compile(
         optimizer=tf.keras.optimizers.Adam(learning_rate=lr),
         loss="mse",
-        metrics=[tf.keras.metrics.MeanAbsoluteError(name="mae")],
+        metrics=[
+            # Pure MSE without the L2 penalty (the Keras total loss includes regularization).
+            tf.keras.metrics.MeanSquaredError(name="mse"),
+            tf.keras.metrics.MeanAbsoluteError(name="mae"),
+        ],
     )
     return model
