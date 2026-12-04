@@ -70,7 +70,7 @@ ML-final/
 | File | Nhiệm vụ |
 |---|---|
 | `check_gradients.py` | Kiểm chứng độ chính xác công thức Backpropagation trong `FeedforwardNN` bằng phương pháp sai phân hữu hạn trung tâm (so sánh gradient giải tích và gradient số cho cả `tanh`, `sigmoid`, `relu` với `lambda_l2 = 0.0` và `0.5`). |
-| `run_q1.py` | Script chạy thực nghiệm Câu 1. Chạy 4 cấu hình trên 5 seed (`[42, 0, 1, 2, 3]`): `(i) Baseline`, `(ii) Early Stopping`, `(iii) L2`, `(iv) Early Stopping + L2`, sử dụng bộ siêu tham số đã tinh chỉnh (`TUNED_LAMBDA_L2 = 5.0`, `TUNED_PATIENCE = 300`, `TUNED_MIN_DELTA = 0.0`). Hỗ trợ cờ `--tune` để chạy tinh chỉnh siêu tham số trên Validation. |
+| `run_q1.py` | Script chạy thực nghiệm Câu 1. Chạy 4 cấu hình trên 5 seed (`[42, 0, 1, 2, 3]`): `(i) Baseline`, `(ii) Early Stopping`, `(iii) L2`, `(iv) Early Stopping + L2`, sử dụng bộ siêu tham số đã tinh chỉnh import trực tiếp từ `configs/config.py` (`LAMBDA_L2 = 5.0`, `PATIENCE = 300`, `MIN_DELTA = 0.0`). Hỗ trợ cờ `--tune` để chạy tinh chỉnh siêu tham số trên Validation. |
 | `run_q2.py` | Script chạy thực nghiệm Câu 2b. Cố định `RANDOM_SEED = 42`, nạp dữ liệu PJM, huấn luyện tuần tự 3 mô hình `(1) LSTM Baseline`, `(2) LSTM + Giảm Overfitting`, `(3) Stacked LSTM (2b-c)`, xuất bảng CSV và 3 biểu đồ PNG. |
 | `cau_2b_lstm.ipynb` | Notebook tự chứa dành cho Google Colab/Jupyter cho Câu 2b: tự ghi lại mã nguồn vào thư mục làm việc, tải/đọc `PJME_hourly.csv`, chạy `run_q2_experiments()`, hiển thị bảng/ảnh trực tiếp và nén kết quả thành `q2_outputs.zip`. |
 
@@ -80,13 +80,11 @@ ML-final/
 - `outputs/figures/`: Chứa ảnh biểu đồ `.png` độ phân giải 300 DPI (`.gitkeep` giữ thư mục trống trên Git).
 - Tài liệu đề bài & hướng dẫn nhóm:
   - `Essay Final HK1-2627 (1).pdf`: Đề bài gốc của môn học.
-  - `README.md`: Tài liệu tổng quan dự án ban đầu. *(Lưu ý: một số giá trị minh họa ở mục 5.2 của `README.md` là từ bản cũ `patience=150, lambda=0.05`, còn bản code hiện tại trong `run_q1.py` đã nâng cấp lên chạy đa seed và tune thành `patience=300, lambda_l2=5.0`).*
+  - `README.md`: Tài liệu tổng quan dự án, cấu trúc mã nguồn, bảng kết quả chuẩn hóa và quy trình đóng gói nộp bài.
   - `TONG_QUAN_VA_PHAN_CONG_CUOI_KY.md`, `CODING_GUIDELINES.md`, `TV3_SPEC_CAU_2B_LSTM.md`: Phân công nhiệm vụ, quy ước giao diện code và đặc tả chi tiết Câu 2b.
-- Tài liệu báo cáo:
-  - `BAO_CAO_TV1_NGUYEN_ANH_HAO_52400186.md` (Phần 1b, 1e)
-  - `BAO_CAO_TV2_NGUYEN_TRONG_QUY_52400230.md` (Phần 1a, 1c, 1d)
-  - `BAO_CAO_CAU_2B_LSTM_52400217.md` & `BAO_CAO_CAU_2B_LSTM_52400217.docx` (Trọn vẹn Câu 2b)
-  - `52400217_52400230_52400186.docx` (File báo cáo Word tổng hợp của cả nhóm)
+- Tài liệu báo cáo chính thức & bản thảo:
+  - `52400217_52400230_52400186.docx` & `52400217_52400230_52400186.pdf`: Báo cáo tổng hợp hoàn chỉnh của nhóm chuẩn định dạng Khoa CNTT – TDTU.
+  - `BAO_CAO_TV1_NGUYEN_ANH_HAO_52400186.md` (Phần 1b, 1e), `BAO_CAO_TV2_NGUYEN_TRONG_QUY_52400230.md` (Phần 1a, 1c, 1d), `BAO_CAO_CAU_2B_LSTM_52400217.md` (Trọn vẹn Câu 2b).
 - Cấu hình dự án: `requirements.txt` (thư viện cần cài), `pyproject.toml` (cấu hình linter/formatter `ruff`), `.gitignore` (bỏ qua dữ liệu, CSV, `.venv`, file tạm khi push Git).
 
 ---
@@ -188,7 +186,8 @@ Sau khi chạy xong `run_q1.py` hoặc `run_q2.py`, bạn có thể xem kết qu
 
 Click trực tiếp vào file ảnh trong IDE (VS Code) hoặc mở bằng Windows Photos tại thư mục `outputs/figures/`:
 
-- **7 biểu đồ của Câu 1:**
+- **8 biểu đồ của Câu 1:**
+  - `q1_fnn_architecture.png`: Sơ đồ kiến trúc mạng FNN nhiều tầng ẩn cho bài toán hồi quy (Mục 1a).
   - `q1_config1_baseline_loss.png`: Đường Train/Val Loss của `(i) FNN Baseline` (seed 42).
   - `q1_config2_early_stopping_loss.png`: Đường Train/Val Loss của `(ii) FNN + Early Stopping` (có đánh dấu `Best_Epoch`).
   - `q1_config3_l2_loss.png`: Đường Train/Val Loss của `(iii) FNN + L2 Regularization`.
@@ -197,7 +196,8 @@ Click trực tiếp vào file ảnh trong IDE (VS Code) hoặc mở bằng Windo
   - `q1_metrics_comparison.png`: Biểu đồ cột so sánh `Test_MSE`, `Test_RMSE`, `Test_MAE` (kèm thanh sai số std qua 5 seeds).
   - `q1_pred_comparison.png`: Đồ thị phân tán (Scatter) giá trị dự đoán so với thực tế (MPa) trên tập Test.
 
-- **3 biểu đồ của Câu 2b:**
-  - `q2_loss_curves_comparison.png`: So sánh đường Train/Val MSE thuần của cả 3 mô hình LSTM (`(1)`, `(2)`, `(3)`).
+- **4 biểu đồ của Câu 2b:**
+  - `q2_lstm_cell_architecture.png`: Sơ đồ cấu trúc bên trong ô nhớ LSTM gồm Cell State và 3 cổng điều khiển (Mục 2b-a).
+  - `q2_loss_curves_comparison.png`: So sánh đường Train/Val MSE thuần (thang log) của cả 3 mô hình LSTM (`(1)`, `(2)`, `(3)`).
   - `q2_pred_vs_actual_test.png`: Đường dự đoán phụ tải điện (MW) so với thực tế trong 168 giờ liên tiếp (1 tuần) trên tập Test.
   - `q2_metrics_bar_comparison.png`: Biểu đồ cột so sánh `Test RMSE`, `Test MAE` (MW) và `Test R2` giữa 3 cấu hình LSTM.

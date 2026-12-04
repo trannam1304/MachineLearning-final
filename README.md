@@ -1,198 +1,192 @@
 # Đồ Án Cuối Kỳ — Nhập Môn Học Máy (HK1 2026–2027)
 
-Kho mã nguồn và tài liệu báo cáo phục vụ **Tiểu luận Cuối kỳ môn Nhập môn Học máy (*Introduction to Machine Learning*)**.
+Kho mã nguồn, dữ liệu thực nghiệm và báo cáo học thuật phục vụ **Tiểu luận Cuối kỳ môn Nhập môn Học máy (*Introduction to Machine Learning*)** — Khoa Công nghệ Thông tin, Trường Đại học Tôn Đức Thắng (TDTU).
 
-- **Cổng nộp eLearning:** `20/11/2026` – `04/12/2026` *(Mục tiêu hoàn thành nội bộ: `30/11/2026`, nộp sớm `03/12/2026`)*
-- **Tên hồ sơ nộp cuối:** `52400217_52400230_52400186.docx`, `52400217_52400230_52400186.pdf`, `52400217_52400230_52400186.zip`
+- **Cổng nộp eLearning:** `20/11/2026` – `04/12/2026`
+- **Hồ sơ nộp chính thức:** `52400217_52400230_52400186.docx`, `52400217_52400230_52400186.pdf` và gói nén `52400217_52400230_52400186.zip`
+- **Tài liệu hướng dẫn chi tiết từng mô-đun:** [HUONG_DAN_CAU_TRUC_VA_CHAY_CODE.md](HUONG_DAN_CAU_TRUC_VA_CHAY_CODE.md)
 
 ---
 
 ## 1. Thành Viên Nhóm & Phân Công Nhiệm Vụ
 
-| Vai trò | Họ và tên | MSSV | Phụ trách chính | Thư mục / File sở hữu |
+| Họ và tên | MSSV | Vai trò | Phần phụ trách chính | Mô-đun / File sở hữu |
 |---|---|---|---|---|
-| **Thành viên 1 (TV1)** | **Nguyễn Anh Hào** | `52400186` | `1b`, `1e` (FNN NumPy trên Concrete UCI) + Code Integrator | `src/q1_fnn/{data_loader.py,metrics.py,fnn_model.py}`, `run_q1.py` |
-| **Thành viên 2 (TV2)** | **Nguyễn Trọng Quý** | `52400230` | `1a`, `1c`, `1d` (Lý thuyết, Early Stopping, L2) + Review Toán OMML | `src/q1_fnn/{early_stopping.py,regularization.py}` |
-| **Thành viên 3 (TV3)** | **Trần Hữu Nam** | `52400217` | Trọn vẹn **Câu 2b (LSTM)** (`2b-a`, `2b-b`, `2b-c`) + Chủ biên Word/PDF | `src/q2_lstm/*`, `run_q2.py`, `cau_2b_lstm.ipynb`, `BAO_CAO_CAU_2B_LSTM_52400217.docx`, `52400217_52400230_52400186.docx` |
-
-> **Quy tắc sở hữu file:** Mỗi thành viên chỉ chỉnh sửa các file thuộc phạm vi phụ trách của mình. Nếu cần đổi tên hàm hoặc tham số giao tiếp trong `src/q1_fnn/` hay `configs/config.py`, vui lòng thống nhất theo [CODING_GUIDELINES.md](CODING_GUIDELINES.md) trước khi sửa để tránh xung đột khi ghép code.
+| **Trần Hữu Nam** | `52400217` | Nhóm trưởng | Trọn vẹn **Câu 2b (LSTM)** (`2b-a`, `2b-b`, `2b-c`) + Biên tập tổng hợp báo cáo Word/PDF | `src/q2_lstm/*`, `run_q2.py`, `cau_2b_lstm.ipynb`, `52400217_52400230_52400186.docx`, `52400217_52400230_52400186.pdf` |
+| **Nguyễn Trọng Quý** | `52400230` | Thành viên | **Câu 1 (`1a`, `1c`, `1d`)**: Cơ sở lý thuyết FNN & chứng minh Chain Rule, cài đặt & lý thuyết Early Stopping, L2 Regularization + Rà soát công thức toán học | `src/q1_fnn/{early_stopping.py,regularization.py}` |
+| **Nguyễn Anh Hào** | `52400186` | Thành viên | **Câu 1 (`1b`, `1e`)**: Tiền xử lý Concrete UCI, tự cài đặt FNN thuần NumPy, Gradient Checking, thực nghiệm đa hạt giống 4 cấu hình + Tích hợp mã nguồn chung | `src/q1_fnn/{data_loader.py,metrics.py,fnn_model.py}`, `check_gradients.py`, `run_q1.py` |
 
 ---
 
 ## 2. Cấu Trúc Thư Mục Dự Án
 
 ```text
-ML-final/
+MachineLearning-final/
 ├── configs/
-│   └── config.py                        # RANDOM_SEED = 42 và cấu hình siêu tham số (Q1 & Q2_LSTM_CONFIG)
+│   ├── __init__.py
+│   └── config.py                        # RANDOM_SEED = 42, đường dẫn chuẩn & siêu tham số Q1 + Q2b
 ├── data/
-│   └── raw/                             # Đặt các file CSV/XLS dữ liệu thô tại đây (Git bỏ qua tự động)
-│       └── .gitkeep
+│   ├── concrete_data.csv                # Cache cục bộ bộ dữ liệu Concrete UCI #165 (1,030 mẫu, Câu 1)
+│   └── raw/
+│       ├── .gitkeep
+│       └── PJME_hourly.csv              # Chuỗi phụ tải điện theo giờ PJM (145,366 bản ghi, Câu 2b)
 ├── src/
-│   ├── q1_fnn/                          # [TV1 + TV2] Câu 1: FNN tự cài đặt bằng NumPy
-│   │   ├── data_loader.py               # [TV1] Nạp & tiền xử lý Concrete UCI, chia Train/Val/Test
-│   │   ├── metrics.py                   # [TV1] Tính MSE, RMSE, MAE
-│   │   ├── fnn_model.py                 # [TV1] Forward, Backprop, Gradient Descent
-│   │   ├── early_stopping.py            # [TV2] EarlyStopping + lưu/khôi phục best_weights
-│   │   └── regularization.py            # [TV2] L2 Regularization (loss & gradient)
-│   └── q2_lstm/                         # [TV3] Câu 2b: LSTM dự báo phụ tải điện PJM
-│       ├── data_loader.py               # Làm sạch DST, chronological split 70/15/15, MinMaxScaler, sliding window
-│       ├── lstm_model.py                # build_baseline_lstm, build_regularized_lstm, build_extended_lstm
-│       └── train_eval.py                # Huấn luyện, inverse_transform về MW, tính MSE/RMSE/MAE/R²
+│   ├── __init__.py
+│   ├── q1_fnn/                          # Câu 1: FNN hồi quy tự cài đặt thuần NumPy (cấm DL/autograd)
+│   │   ├── __init__.py
+│   │   ├── data_loader.py               # Nạp Concrete UCI, chia Train/Val/Test (70/15/15), StandardScaler
+│   │   ├── metrics.py                   # Tính MSE, RMSE, MAE, R²
+│   │   ├── fnn_model.py                 # Forward Propagation, Backpropagation (Chain Rule), Gradient Descent
+│   │   ├── early_stopping.py            # EarlyStopping (patience, min_delta, deep-copy & restore best_weights)
+│   │   └── regularization.py            # L2 Regularization / Weight Decay (loss & gradient trên W*)
+│   └── q2_lstm/                         # Câu 2b: LSTM dự báo chuỗi thời gian (TensorFlow/Keras)
+│       ├── __init__.py
+│       ├── data_loader.py               # Tự tải/cache PJM, xử lý DST, chia tuần tự 70/15/15, MinMaxScaler, cửa sổ trượt
+│       ├── lstm_model.py                # build_baseline_lstm, build_regularized_lstm, build_extended_lstm (Stacked 2 tầng)
+│       └── train_eval.py                # Huấn luyện (shuffle=False), inverse_transform về MW, tính Pure MSE & metrics
 ├── utils/
-│   └── plotting.py                      # Hàm vẽ biểu đồ thống nhất cho Q1 & Q2b (300 DPI)
+│   ├── __init__.py
+│   └── plotting.py                      # Toàn bộ hàm xuất biểu đồ chuẩn 300 DPI cho Câu 1 & Câu 2b
 ├── outputs/
-│   ├── figures/                         # Biểu đồ .png (300 DPI) dùng để chèn vào báo cáo Word
-│   └── tables/                          # Bảng kết quả .csv (làm tròn 4 chữ số thập phân; Git bỏ qua *.csv)
-├── check_gradients.py                   # [TV1] Kiểm chứng đạo hàm Backpropagation bằng sai phân hữu hạn
-├── run_q1.py                            # [TV1] Script chạy thực nghiệm 4 cấu hình Câu 1
-├── run_q2.py                            # [TV3] Script chạy thực nghiệm 3 cấu hình Câu 2b
-├── cau_2b_lstm.ipynb                    # [TV3] Notebook trình bày trực quan Câu 2b
-├── BAO_CAO_TV1_NGUYEN_ANH_HAO_52400186.md   # [TV1] Báo cáo phần 1b & 1e (chuẩn định dạng Khoa)
-├── BAO_CAO_TV2_NGUYEN_TRONG_QUY_52400230.md # [TV2] Báo cáo phần 1a, 1c & 1d
-├── BAO_CAO_CAU_2B_LSTM_52400217.docx    # [TV3] Báo cáo Word hoàn chỉnh riêng phần Câu 2b (OMML + 300 DPI)
-├── BAO_CAO_CAU_2B_LSTM_52400217.md      # [TV3] Bản Markdown đối chiếu nội dung Câu 2b
-├── 52400217_52400230_52400186.docx      # File Word Master của nhóm (đã sẵn Câu 2b, chờ ghép Câu 1)
-├── CODING_GUIDELINES.md                 # Quy chuẩn đặt tên, Interface Contracts, ký hiệu toán
-├── TONG_QUAN_VA_PHAN_CONG_CUOI_KY.md    # Kế hoạch phân công & tiến độ nước rút
-├── TV3_SPEC_CAU_2B_LSTM.md              # Đặc tả chi tiết Câu 2b (LSTM)
-├── pyproject.toml                       # Cấu hình định dạng Ruff
-├── requirements.txt                     # Danh sách thư viện Python cần cài đặt
-└── .gitignore                           # Chặn đẩy data, *.csv, *.zip, checkpoint mô hình lên Git
+│   ├── figures/                         # Toàn bộ sơ đồ kiến trúc & biểu đồ thực nghiệm (.png, 300 DPI)
+│   └── tables/                          # Bảng kết quả thực nghiệm (.csv) đối chiếu trực tiếp vào báo cáo
+├── check_gradients.py                   # Kiểm chứng đạo hàm giải tích Backpropagation vs. sai phân trung tâm
+├── run_q1.py                            # Chạy thực nghiệm 4 cấu hình Câu 1 (5 seeds) & tùy chọn --tune
+├── run_q2.py                            # Chạy thực nghiệm 3 cấu hình Câu 2b (MAX_EPOCHS = 100)
+├── cau_2b_lstm.ipynb                    # Notebook tự chứa (Colab / Jupyter) cho Câu 2b
+├── 52400217_52400230_52400186.docx      # Báo cáo Word hoàn chỉnh chuẩn định dạng Khoa CNTT – TDTU
+├── 52400217_52400230_52400186.pdf       # Bản xuất PDF chính thức đối chiếu nộp eLearning
+├── HUONG_DAN_CAU_TRUC_VA_CHAY_CODE.md   # Hướng dẫn chi tiết cấu trúc code và cách chạy từng phần
+├── pyproject.toml                       # Cấu hình chuẩn hóa mã nguồn Ruff
+├── requirements.txt                     # Danh sách thư viện Python (ràng buộc phiên bản tương thích)
+└── .gitignore                           # Cấu hình loại trừ dữ liệu thô, .venv, __pycache__ khi làm việc với Git
 ```
 
 ---
 
-## 3. Cài Đặt Môi Trường Chạy (Python 3.10+)
+## 3. Cài Đặt Môi Trường (Python 3.10 – 3.12)
 
-### Bước 1: Tạo môi trường ảo và cài thư viện
-Mở terminal tại thư mục gốc `ML-final/`:
+Khuyến nghị sử dụng **Python 3.10 – 3.12** để tương thích đồng thời với cả thư viện NumPy/Scikit-learn của Câu 1 và `tensorflow>=2.15.0,<2.20` của Câu 2b.
 
 ```powershell
-# Tạo và kích hoạt môi trường ảo (Windows PowerShell)
+# 1. Tạo và kích hoạt môi trường ảo (Windows PowerShell)
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# Nâng cấp pip và cài các thư viện phụ thuộc
+# 2. Nâng cấp pip và cài đặt đầy đủ thư viện
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Nếu dùng Linux/macOS:
+Trên Linux / macOS:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-> **Cảnh báo bắt buộc cho Câu 1 (`src/q1_fnn/` và `run_q1.py`):**  
-> Theo quy định trong `Essay Final HK1-2627 (1).pdf`, **Câu 1 chỉ được phép dùng** `numpy`, `pandas`, `matplotlib` và `scikit-learn` (chỉ để tiền xử lý, chia tập dữ liệu và tính chỉ số). **CẤM TUYỆT ĐỐI** `import` `tensorflow`, `keras`, `torch`, `jax` hoặc `MLPRegressor` trong mã nguồn Câu 1. Thư viện `tensorflow` trong `requirements.txt` chỉ dùng cho **Câu 2b (`src/q2_lstm/` và `run_q2.py`)**.
+> **Ràng buộc thư viện bắt buộc ở Câu 1 (`src/q1_fnn/`, `check_gradients.py`, `run_q1.py`):**  
+> Tuân thủ tuyệt đối quy định đề bài, toàn bộ mã nguồn Câu 1 **chỉ sử dụng** `numpy`, `pandas`, `matplotlib` và `scikit-learn` (chỉ dùng cho tiền xử lý, chia tập dữ liệu và tính chỉ số đánh giá); **cấm tuyệt đối** sử dụng `tensorflow`, `keras`, `torch`, `jax`, `MLPRegressor` hoặc bất kỳ công cụ tự động tính đạo hàm (`autograd`) nào. Thư viện `tensorflow` và `kagglehub` trong `requirements.txt` chỉ phục vụ riêng cho **Câu 2b (`src/q2_lstm/`, `run_q2.py`)**.
 
 ---
 
-## 4. Chuẩn Bị Bộ Dữ Liệu (Datasets)
+## 4. Chuẩn Bị Bộ Dữ Liệu (Tự Động Tải & Lưu Cache Cục Bộ)
 
-File `.gitignore` đã được cấu hình để **không đẩy dữ liệu và file `.csv` lên Git** (`data/**`, `*.csv`, `*.xls`, `*.xlsx`, `*.zip` đều bị bỏ qua). Do đó, sau khi clone hoặc tải code về máy mới, mỗi thành viên cần tự tải bộ dữ liệu và đặt vào `data/raw/`:
+Cả hai bài thực nghiệm đều đã được tích hợp cơ chế **ưu tiên đọc file cục bộ trước, tự động tải và lưu cache nếu chưa có**:
 
-### 4.1. Dữ liệu Câu 1 — Concrete Compressive Strength (UCI #165)
-- **Nguồn:** https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength
-- **Cách đặt file:** Giải nén và đặt file dữ liệu (ví dụ `Concrete_Data.xls` hoặc bản `.csv`) vào thư mục `data/raw/`.
+1. **Câu 1 — Concrete Compressive Strength (UCI Dataset #165):**
+   - Gồm `1,030` mẫu, `8` đặc trưng đầu vào liên tục và `1` biến mục tiêu cường độ chịu nén bê tông (`MPa`), không có giá trị khuyết thiếu.
+   - `src/q1_fnn/data_loader.py` tự động đọc `data/concrete_data.csv` (hoặc `data/raw/Concrete_Data.xls`), nếu chưa có sẽ tự tải từ OpenML (`data_id=4353`) và lưu cache tại `data/concrete_data.csv`.
+   - Chia tỷ lệ `70% Train / 15% Validation / 15% Test`, `StandardScaler` chỉ `fit` duy nhất trên tập Train.
 
-### 4.2. Dữ liệu Câu 2b — PJM Hourly Energy Consumption (`PJME_hourly.csv`)
-- **Nguồn:** Kaggle — https://www.kaggle.com/datasets/robikscube/hourly-energy-consumption
-- **Cách đặt file:** Tải về, giải nén lấy file **`PJME_hourly.csv`** và đặt đúng tại đường dẫn:
-  ```text
-  data/raw/PJME_hourly.csv
-  ```
-- **Lưu ý đường dẫn:** Không hardcode đường dẫn riêng trên máy (như `C:\Users\...` hay `D:\...`). Toàn bộ mã nguồn phải dùng đường dẫn tương đối thông qua `pathlib.Path` hoặc biến từ `configs/config.py`.
+2. **Câu 2b — PJM Hourly Energy Consumption (`PJME_hourly.csv`):**
+   - Chuỗi tiêu thụ điện năng theo giờ của lưới điện miền Đông PJM (`145,366` bản ghi gốc $\rightarrow$ làm sạch trùng/khuyết giờ DST thành `145,392` giờ liên tục $\rightarrow$ trích cửa sổ 2 năm gần nhất gồm `17,520` giờ liên tiếp từ `2016-08-03` đến `2018-08-03`).
+   - `src/q2_lstm/data_loader.py` tự động kiểm tra `data/raw/PJME_hourly.csv`; nếu chưa có sẽ tự động tải qua `kagglehub` (`robikscube/hourly-energy-consumption`) và lưu vào `data/raw/PJME_hourly.csv`.
+   - Chia **tuần tự theo trục thời gian `70% / 15% / 15%` (tuyệt đối không shuffle)**, `MinMaxScaler([0, 1])` chỉ `fit` trên tập Train, cửa sổ trượt `seq_len = 24` giờ dự báo giờ thứ 25.
 
 ---
 
-## 5. Hướng Dẫn Chạy Thực Nghiệm & Kiểm Chứng
+## 5. Hướng Dẫn Chạy Thực Nghiệm & Kết Quả Chuẩn Hóa
 
-### 5.1. Chạy toàn bộ thực nghiệm Câu 2b (LSTM — đã hoàn thiện)
+### 5.1. Câu 1 — Mạng FNN Hồi Quy Tự Cài Đặt Bằng NumPy
 
-Từ thư mục gốc `ML-final/`, chạy lệnh:
+Từ thư mục gốc dự án, chạy lần lượt các lệnh tự kiểm thử và thực nghiệm:
+
+```powershell
+# 1. Tự kiểm thử logic Early Stopping (1c), L2 Regularization (1d) & Gradient Checking (1a/1b)
+python src/q1_fnn/early_stopping.py
+python src/q1_fnn/regularization.py
+python check_gradients.py
+
+# 2. (Tùy chọn) Chạy quy trình tinh chỉnh siêu tham số chỉ dựa trên Validation MSE
+python run_q1.py --tune
+
+# 3. Chạy thực nghiệm chính thức 4 cấu hình trên 5 hạt giống ngẫu nhiên [42, 0, 1, 2, 3]
+python run_q1.py
+```
+
+**Cấu hình thực nghiệm Câu 1 (`configs/config.py`):**
+- Kiến trúc `3` tầng ẩn: `[8, 128, 64, 32, 1]` (`activation = "relu"` ở tầng ẩn, tuyến tính ở tầng đầu ra).
+- Tối ưu hóa Mini-batch Gradient Descent: `LEARNING_RATE = 0.003`, `BATCH_SIZE = 32`, `EPOCHS = 1500`.
+- Siêu tham số điều chuẩn (chọn qua Validation MSE): `PATIENCE = 300`, `MIN_DELTA = 0.0`, `LAMBDA_L2 = 5.0`.
+
+**Bảng kết quả tổng hợp 5 seeds (`outputs/tables/q1_results.csv` — Mean ± Std):**
+
+| Cấu hình mô hình | Train MSE ($\text{MPa}^2$) | Val MSE ($\text{MPa}^2$) | Test MSE ($\text{MPa}^2$) ↓ | Test RMSE ($\text{MPa}$) ↓ | Test MAE ($\text{MPa}$) ↓ | Test $R^2$ ↑ | Epochs Ran | Best Epoch |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `(i) FNN Baseline` | 2.5972 ± 1.6209 | 25.8929 ± 2.9884 | 23.4792 ± 2.8425 | 4.8381 ± 0.3008 | 3.2170 ± 0.2516 | 0.9103 ± 0.0109 | 1500.0 ± 0.0 | — |
+| `(ii) FNN + Early Stopping` | 4.1257 ± 1.2206 | 22.3321 ± 2.1940 | 24.5361 ± 3.0937 | 4.9452 ± 0.3188 | 3.2399 ± 0.0898 | 0.9063 ± 0.0118 | 842.0 ± 188.9 | 542.0 ± 188.9 |
+| `(iii) FNN + L2 Regularization` | 3.3569 ± 0.5784 | 23.8317 ± 3.1463 | **22.0677 ± 0.8391** | **4.6969 ± 0.0896** | **3.1357 ± 0.1697** | **0.9157 ± 0.0032** | 1500.0 ± 0.0 | — |
+| `(iv) FNN + Early Stopping + L2` | 4.4767 ± 1.2372 | **21.6087 ± 2.0406** | 22.9668 ± 3.1177 | 4.7837 ± 0.3225 | 3.1918 ± 0.1901 | 0.9123 ± 0.0119 | **707.2 ± 231.1** | **407.2 ± 231.1** |
+
+- **Bảng dữ liệu xuất ra:** `outputs/tables/q1_results.csv`, `outputs/tables/q1_results_per_seed.csv`.
+- **Biểu đồ 300 DPI (`outputs/figures/`):** `q1_fnn_architecture.png`, `q1_config1_baseline_loss.png`, `q1_config2_early_stopping_loss.png`, `q1_config3_l2_loss.png`, `q1_config4_es_l2_loss.png`, `q1_validation_comparison.png`, `q1_metrics_comparison.png`, `q1_pred_comparison.png`.
+
+---
+
+### 5.2. Câu 2b — Mạng LSTM Dự Báo Chuỗi Thời Gian Phụ Tải Điện PJM
+
+Chạy trực tiếp trên máy bằng script Python (hoặc mở `cau_2b_lstm.ipynb` trên Google Colab / Jupyter và chọn `Run All`):
 
 ```powershell
 python run_q2.py
 ```
 
-**Kết quả sinh ra tự động (tái lập 100% với `RANDOM_SEED = 42`):**
-- Bảng số liệu (`outputs/tables/` — làm tròn 4 chữ số thập phân):
-  - `outputs/tables/q2_dataset_summary.csv`: Thống kê làm sạch dữ liệu (`145,366` bản ghi gốc $\rightarrow$ `145,392` giờ sạch, cửa sổ `17,520` giờ, chia `70/15/15`).
-  - `outputs/tables/q2_results_comparison.csv`: Bảng kết quả `MSE`, `RMSE`, `MAE`, $R^2$ trên đơn vị gốc `MW` cho cả 3 cấu hình:
-    1. `(1) LSTM Baseline`
-    2. `(2) LSTM + Giảm Overfitting` (`Dropout 0.1` + `L2 1e-6` + `EarlyStopping` + `ReduceLROnPlateau`)
-    3. `(3) Stacked LSTM (2b-c)` (2 tầng LSTM `64 → 64`)
-- Biểu đồ 300 DPI (`outputs/figures/`):
-  - `outputs/figures/q2_loss_curves_comparison.png`
-  - `outputs/figures/q2_pred_vs_actual_test.png`
-  - `outputs/figures/q2_metrics_bar_comparison.png`
+**Cấu hình thực nghiệm Câu 2b (`Q2_LSTM_CONFIG` trong `configs/config.py`, `RANDOM_SEED = 42`, `MAX_EPOCHS = 100`):**
+1. **`(1) LSTM Baseline` (`21,121` tham số):** `LSTM(64) → Dense(64, ReLU) → Dense(1)`, `lr = 2e-3`, chạy đủ `100` epoch không điều chuẩn để quan sát hiện tượng Overfitting cuối kỳ.
+2. **`(2) LSTM + Giảm Overfitting` (`21,121` tham số):** Kết hợp `Dropout(0.2)`, `L2(1e-5)` trên kernel, `EarlyStopping(monitor='val_mse', patience=10, min_delta=1e-5, restore_best_weights=True)` và `ReduceLROnPlateau(factor=0.5, patience=4)`.
+3. **`(3) Stacked LSTM (2b-c)` (`54,145` tham số):** Xếp chồng 2 tầng sâu `LSTM(64, return_sequences=True) → LSTM(64) → Dropout(0.2) → Dense(64, ReLU) → Dense(1)`, `lr = 3e-3` cùng toàn bộ cơ chế chống Overfitting.
 
-#### Chạy bằng Jupyter Notebook (`cau_2b_lstm.ipynb`):
-- Mở `cau_2b_lstm.ipynb` trong VS Code hoặc JupyterLab và chọn đúng kernel Python đã cài `requirements.txt`.
-- Mặc định trong cell đầu tiên có biến `RUN_TRAINING_FROM_SCRATCH = False` để nạp nhanh kết quả chính thức từ `outputs/tables/` và `outputs/figures/`. Đổi thành `True` nếu muốn huấn luyện lại toàn bộ 3 cấu hình từ đầu ngay trong Notebook (~2.5–3.5 phút trên CPU).
-- Notebook đã có sẵn cơ chế tự động chạy qua subprocess sạch nếu nhân Jupyter trên Windows gặp xung đột `msvcp140.dll` khi nạp TensorFlow.
+**Bảng kết quả thực nghiệm trên đơn vị gốc MW (`outputs/tables/q2_results_comparison.csv`):**
 
-### 5.2. Chạy toàn bộ thực nghiệm Câu 1 (FNN — đã hoàn thiện)
+| Mô hình thực nghiệm | Tham số | Epochs (Best) | Train Time (s) | Train MSE (Scaled / $\text{MW}^2$) | Val MSE Final (Scaled / $\text{MW}^2$) | Test MSE ($\text{MW}^2$) ↓ | Test RMSE ($\text{MW}$) ↓ | Test MAE ($\text{MW}$) ↓ | Test $R^2$ ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `(1) LSTM Baseline` | 21,121 | 100 (96) | 112.7450 | 0.000215 (295,693.9328) | 0.000172 (236,660.1919) | 329,584.1340 | 574.0942 | 469.3370 | 0.9938 |
+| `(2) LSTM + Giảm Overfitting` | 21,121 | 58 (58) | **68.9445** | 0.000212 (291,720.1201) | 0.000240 (330,655.5046) | **229,273.3156** | **478.8249** | **359.3065** | **0.9957** |
+| `(3) Stacked LSTM (2b-c)` | 54,145 | **41 (37)** | 91.1901 | **0.000179 (246,177.1746)** | 0.000178 (244,934.6716) | 252,606.6411 | 502.5999 | 390.8603 | 0.9953 |
 
-Từ thư mục gốc dự án, chạy lần lượt các lệnh kiểm chứng và thực nghiệm:
-
-```powershell
-# 1. Kiểm thử các mô-đun & xác minh đạo hàm Backpropagation
-python src/q1_fnn/early_stopping.py
-python src/q1_fnn/regularization.py
-python check_gradients.py
-
-# 2. Chạy thực nghiệm đầy đủ 4 cấu hình Câu 1
-python run_q1.py
-```
-
-**Kết quả sinh ra tự động (`RANDOM_SEED = 42`, kiến trúc `[8, 128, 64, 32, 1]`, `lr = 0.003`, `patience = 150`, `lambda_l2 = 0.05`):**
-- Bảng số liệu (`outputs/tables/q1_results.csv`):
-
-| Cấu hình | Train MSE | Val MSE | Test MSE | Test RMSE | Test MAE | Epochs Ran | Best Epoch |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `(i) FNN Baseline` | 2.0359 | 23.7703 | 23.6612 | 4.8643 | 3.1842 | 1500 | 1500 |
-| `(ii) FNN + Early Stopping` | 3.0708 | 21.0884 | 26.0514 | 5.1041 | 3.3756 | 835 | 685 |
-| `(iii) FNN + L2 Regularization` | 1.9514 | 21.5231 | 20.4968 | 4.5273 | 2.9640 | 1500 | 1500 |
-| `(iv) FNN + Early Stopping + L2` | 3.9696 | 20.7592 | 20.7076 | 4.5506 | 3.0893 | 807 | 657 |
-
-- Biểu đồ 300 DPI (`outputs/figures/`):
-  - `q1_config1_baseline_loss.png`, `q1_config2_early_stopping_loss.png`, `q1_config3_l2_loss.png`, `q1_config4_es_l2_loss.png`
-  - `q1_validation_comparison.png`, `q1_metrics_comparison.png`, `q1_pred_comparison.png`
+- **Bảng dữ liệu xuất ra:** `outputs/tables/q2_dataset_summary.csv`, `outputs/tables/q2_results_comparison.csv`.
+- **Biểu đồ 300 DPI (`outputs/figures/`):** `q2_lstm_cell_architecture.png`, `q2_loss_curves_comparison.png` *(thang log)*, `q2_pred_vs_actual_test.png`, `q2_metrics_bar_comparison.png`.
 
 ---
 
-## 6. Quy Trình Dùng Git & Ghép Báo Cáo Cuối Kỳ
+## 6. Quy Chuẩn Đóng Gói Hồ Sơ Nộp Bài (`52400217_52400230_52400186.zip`)
 
-### 6.1. Quy trình Git cho nhóm (không đẩy rác & file nặng)
-1. **Kiểm tra trạng thái trước khi push:**
-   - File `.gitignore` đã tự động bỏ qua: `data/**` (giữ `.gitkeep`), `*.csv`, `*.xls*`, `*.zip`, `.venv/`, `__pycache__/`, `.ipynb_checkpoints/`, `~$*.docx`.
-   - Nếu thư mục `ML-final/` trên máy chưa khởi tạo Git, chạy `git init` **ngay bên trong `ML-final/`** trước khi thêm `remote` và `push`:
-     ```powershell
-     git init
-     git status
-     ```
-2. **Nếu trước đây đã lỡ theo dõi file `.csv` hoặc `data/`:**
-   ```powershell
-   git rm -r --cached data/ outputs/tables/
-   git add data/raw/.gitkeep outputs/tables/.gitkeep .gitignore
-   ```
-3. **Không chỉnh sửa trực tiếp lên file của người khác:** Khi TV1/TV2 cần cập nhật code Câu 1, chỉ commit trong `src/q1_fnn/`, `run_q1.py`, và phần cấu hình Câu 1 trong `configs/config.py`.
+Trước khi nén file nộp lên hệ thống eLearning (hạn chót `04/12/2026`), kiểm tra đảm bảo gói nén **`52400217_52400230_52400186.zip`** bao gồm:
 
-### 6.2. Quy trình ghép Báo cáo Word & Nộp bài (`TV3 – Chủ biên`)
-1. TV1 (`1b, 1e`) và TV2 (`1a, 1c, 1d`) gửi nội dung báo cáo Word phần Câu 1 cho TV3 (`Trần Hữu Nam`) để ghép vào vị trí khung chờ trong file Master **`52400217_52400230_52400186.docx`**.
-2. Kiểm tra lại toàn bộ định dạng Khoa CNTT – TDTU (Khổ A4, lề trái `3.5 cm`, phải `2.0 cm`, trên `3.5 cm`, dưới `3.0 cm`, `Times New Roman 13pt`, tên bảng phía trên, tên hình phía dưới, công thức toán chuẩn OMML Cambria Math).
-3. Xuất ra file PDF chuẩn **`52400217_52400230_52400186.pdf`**.
-4. Đóng gói mã nguồn sạch (loại bỏ `.venv/`, `__pycache__/`, file tạm) cùng `.docx` và `.pdf` thành **`52400217_52400230_52400186.zip`** và nộp lên eLearning trước hạn **`04/12/2026`**.
+1. **Báo cáo hoàn chỉnh (2 định dạng bắt buộc):**
+   - `52400217_52400230_52400186.docx` (đã cập nhật toàn bộ trường Mục lục, Danh mục hình vẽ, Danh mục bảng biểu).
+   - `52400217_52400230_52400186.pdf` (xuất trực tiếp từ bản `.docx` chính thức, không lỗi công thức toán hay ngắt trang).
+2. **Mã nguồn Python & Kết quả tái lập sạch:**
+   - Các thư mục `configs/`, `src/`, `utils/`, `outputs/` (gồm biểu đồ `.png` 300 DPI và bảng `.csv`), cùng `data/concrete_data.csv` (~50 KB, giúp chạy `run_q1.py` offline ngay lập tức).
+   - Các file thực thi và hướng dẫn gốc: `check_gradients.py`, `run_q1.py`, `run_q2.py`, `cau_2b_lstm.ipynb`, `requirements.txt`, `pyproject.toml`, `README.md`, `HUONG_DAN_CAU_TRUC_VA_CHAY_CODE.md`.
+   - **Loại bỏ hoàn toàn** khi nén nộp: `.venv/`, `.git/`, `__pycache__/`, các file nháp nội bộ (`BAO_CAO_*.md`, `BAO_CAO_CAU_2B_*.docx`, `TONG_QUAN_*.md`, `CODING_GUIDELINES.md`, `TV3_SPEC_*.md`).
 
 ---
 
-## 7. Checklist Nghiệm Thu Trước Khi Nộp
+## 7. Checklist Nghiệm Thu Cuối Cùng
 
-- [ ] **Câu 1 (`src/q1_fnn/`, `run_q1.py`):** Không chứa bất kỳ `import` nào của PyTorch / TensorFlow / Keras / `MLPRegressor`; có $\ge 2$ tầng ẩn; đủ 4 cấu hình thực nghiệm; chứng minh đủ Chain Rule & L2.
-- [ ] **Câu 2b (`src/q2_lstm/`, `run_q2.py`):** Chạy `python run_q2.py` không lỗi, ra kết quả đồng nhất với `RANDOM_SEED = 42`; chia dữ liệu theo thứ tự thời gian không shuffle; scaler chỉ `fit` trên tập Train; metrics tính trên đơn vị gốc `MW`.
-- [ ] **Git hygiene:** Không push `data/raw/PJME_hourly.csv`, `*.csv`, `*.zip`, `.venv/` lên remote repository.
-- [ ] **Hồ sơ nộp:** Đủ `52400217_52400230_52400186.docx`, `52400217_52400230_52400186.pdf` và mã nguồn Python trong `52400217_52400230_52400186.zip`; tải ngược lại từ eLearning để kiểm tra không lỗi file.
+- [x] **Câu 1 (`src/q1_fnn/`, `check_gradients.py`, `run_q1.py`):** Cài đặt thuần NumPy 100%, không import thư viện Deep Learning / autograd; mạng `3` tầng ẩn ($\ge 2$); Gradient Check sai số $< 5 \times 10^{-9}$; đủ 4 cấu hình thực nghiệm qua 5 seeds.
+- [x] **Câu 2b (`src/q2_lstm/`, `run_q2.py`):** Chia tập theo thứ tự thời gian (`shuffle=False`); `MinMaxScaler` chỉ `fit` trên Train; đánh giá trên đơn vị vật lý `MW`; biểu đồ Learning Curves hiển thị chuẩn trên thang log; so sánh đầy đủ Baseline, Giảm Overfitting và Stacked LSTM 2 tầng.
+- [x] **Báo cáo Word & PDF (`52400217_52400230_52400186.docx` / `.pdf`):** Đầy đủ sơ đồ kiến trúc trực quan cho cả FNN và LSTM Cell, công thức toán chuẩn Equation Word, bảng biểu & tham chiếu hình đồng bộ 100% với CSV và biểu đồ xuất ra.
