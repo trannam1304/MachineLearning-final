@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +11,66 @@ from sklearn.preprocessing import MinMaxScaler
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
 DEFAULT_CSV_PATH: Path = PROJECT_ROOT / "data" / "raw" / "PJME_hourly.csv"
+DEFAULT_KAGGLE_DATASET: str = "robikscube/hourly-energy-consumption"
+
+
+def ensure_pjm_csv(
+    csv_path: str | Path | None = None,
+    kaggle_dataset: str = DEFAULT_KAGGLE_DATASET,
+) -> Path:
+    """Return local PJM CSV path, downloading it via KaggleHub if missing.
+
+    Priority:
+        1. Reuse existing local CSV at `csv_path` (default: data/raw/PJME_hourly.csv).
+        2. Download the single CSV file from Kaggle via `kagglehub.dataset_download`
+           and cache a copy at `csv_path`.
+
+    Args:
+        csv_path: Destination CSV path. Defaults to data/raw/PJME_hourly.csv.
+        kaggle_dataset: Kaggle dataset handle in '{owner}/{dataset}' format.
+
+    Returns:
+        Resolved Path to the local CSV file.
+
+    Raises:
+        FileNotFoundError: If the local file does not exist and automatic download
+            cannot run or fails.
+    """
+    resolved_path = Path(csv_path) if csv_path is not None else DEFAULT_CSV_PATH
+    if resolved_path.exists():
+        return resolved_path
+
+    try:
+        import kagglehub
+    except ImportError as exc:
+        raise FileNotFoundError(
+            f"PJM dataset not found at: {resolved_path}. "
+            "Install 'kagglehub' (pip install -r requirements.txt) for automatic Kaggle download, "
+            f"or manually download '{resolved_path.name}' from "
+            f"https://www.kaggle.com/datasets/{kaggle_dataset} and place it at {resolved_path}."
+        ) from exc
+
+    try:
+        print(f"[Data] Local file missing. Downloading '{resolved_path.name}' from Kaggle ({kaggle_dataset})...")
+        downloaded = Path(
+            kagglehub.dataset_download(kaggle_dataset, path=resolved_path.name)
+        )
+        src_file = downloaded / resolved_path.name if downloaded.is_dir() else downloaded
+        if not src_file.exists():
+            raise FileNotFoundError(
+                f"Downloaded Kaggle dataset does not contain '{resolved_path.name}'."
+            )
+        resolved_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_file, resolved_path)
+        print(f"[Data] Cached Kaggle dataset -> {resolved_path}")
+    except Exception as exc:
+        raise FileNotFoundError(
+            f"PJM dataset not found at: {resolved_path} and automatic Kaggle download "
+            f"from '{kaggle_dataset}' failed ({exc}). Please download '{resolved_path.name}' "
+            f"from https://www.kaggle.com/datasets/{kaggle_dataset} and place it at {resolved_path}."
+        ) from exc
+
+    return resolved_path
 
 
 def create_sequences(
@@ -59,6 +120,7 @@ def load_timeseries_data(
     csv_path: str | Path | None = None,
     target_col: str = "PJME_MW",
     recent_hours: int | None = 17520,
+    kaggle_dataset: str = DEFAULT_KAGGLE_DATASET,
 ) -> dict[str, object]:
     """Load, clean, chronologically split, scale, and window PJM hourly energy data.
 
@@ -72,6 +134,7 @@ def load_timeseries_data(
         target_col: Target load column name in Megawatts (MW).
         recent_hours: Optional number of most recent continuous hours to retain after
             full-dataset cleaning (e.g., 26280 hours = 3 years). If None, use full series.
+        kaggle_dataset: Kaggle dataset handle used for auto-download if `csv_path` is missing.
 
     Returns:
         Dictionary containing:
@@ -82,9 +145,7 @@ def load_timeseries_data(
             - 'train_timestamps', 'val_timestamps', 'test_timestamps': Datetime arrays for targets.
             - 'summary': Detailed dataset cleaning and split statistics for reporting.
     """
-    resolved_path = Path(csv_path) if csv_path is not None else DEFAULT_CSV_PATH
-    if not resolved_path.exists():
-        raise FileNotFoundError(f"PJM dataset not found at: {resolved_path}")
+    resolved_path = ensure_pjm_csv(csv_path=csv_path, kaggle_dataset=kaggle_dataset)
 
     df_raw = pd.read_csv(resolved_path)
     raw_row_count = int(len(df_raw))

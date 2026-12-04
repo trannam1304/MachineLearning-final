@@ -7,6 +7,7 @@ from typing import Any
 
 _EXPORTS: dict[str, tuple[str, str]] = {
     "create_sequences": ("src.q2_lstm.data_loader", "create_sequences"),
+    "ensure_pjm_csv": ("src.q2_lstm.data_loader", "ensure_pjm_csv"),
     "load_timeseries_data": ("src.q2_lstm.data_loader", "load_timeseries_data"),
     "build_baseline_lstm": ("src.q2_lstm.lstm_model", "build_baseline_lstm"),
     "build_regularized_lstm": ("src.q2_lstm.lstm_model", "build_regularized_lstm"),
