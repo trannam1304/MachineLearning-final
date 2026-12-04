@@ -51,9 +51,10 @@ EPOCHS: int = 1500
 BATCH_SIZE: int | None = 32  # Set None for full-batch Gradient Descent
 
 # Early Stopping (1c) & L2 Regularization (1d) hyperparameters
-PATIENCE: int = 150
-MIN_DELTA: float = 1e-4
-LAMBDA_L2: float = 0.05
+# Tuned via `python run_q1.py --tune` (Validation MSE only): lambda_l2=5.0, patience=300, min_delta=0.0
+PATIENCE: int = 300
+MIN_DELTA: float = 0.0
+LAMBDA_L2: float = 5.0
 
 # ============================================================================
 # Question 2b - Long Short-Term Memory (LSTM) Configuration [Nam - TV3]
@@ -66,6 +67,7 @@ ES_MIN_DELTA: float = 1e-5  # In scaled-MSE units (targets are MinMax-scaled to 
 
 Q2_LSTM_CONFIG: dict[str, object] = {
     "random_seed": RANDOM_SEED,
+    "kaggle_dataset": "robikscube/hourly-energy-consumption",
     "csv_path": DATA_RAW_DIR / "PJME_hourly.csv",
     "target_col": "PJME_MW",
     # Use recent 2-year continuous hourly window (17,520 hours: Aug 2016 - Aug 2018)

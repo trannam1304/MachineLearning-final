@@ -405,12 +405,14 @@ def plot_q1_metrics_comparison(
         ax.set_title(title, fontsize=12, fontweight="bold")
         ax.set_xticks(x)
         ax.set_xticklabels(labels, rotation=18, ha="right", fontsize=9)
-        ax.set_ylim(0, (max(vals) + max(errs)) * 1.18)
+        top_max = max((v + e for v, e in zip(vals, errs)), default=1.0)
+        offset = top_max * 0.025
+        ax.set_ylim(0, top_max * 1.25)
 
-        for bar, val in zip(bars, vals):
+        for bar, val, err in zip(bars, vals, errs):
             ax.text(
                 bar.get_x() + bar.get_width() / 2.0,
-                bar.get_height(),
+                bar.get_height() + err + offset,
                 fmt.format(val),
                 ha="center",
                 va="bottom",
@@ -453,15 +455,14 @@ def plot_q2_loss_curves_comparison(
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.8), sharey=True)
     model_names = list(histories.keys())
 
-    # Compute y-axis upper bound from epoch 3 onward so convergence details are not squashed by epoch 1
-    tail_vals: list[float] = []
+    # Use all positive values across epochs to set clean log-scale y-axis limits
+    pos_vals: list[float] = []
     for name in model_names:
         hist = histories[name]
-        tr = hist["train_loss"]
-        va = hist["val_loss"]
-        tail_vals.extend(tr[2:] if len(tr) > 2 else tr)
-        tail_vals.extend(va[2:] if len(va) > 2 else va)
-    y_upper = max(tail_vals) * 1.15 if tail_vals else None
+        for key in ("train_loss", "val_loss"):
+            pos_vals.extend(float(v) for v in hist[key] if float(v) > 0.0)  # type: ignore[union-attr]
+    y_lower = min(pos_vals) * 0.8 if pos_vals else None
+    y_upper = max(pos_vals) * 1.35 if pos_vals else None
 
     for idx, name in enumerate(model_names):
         ax = axes[idx]
@@ -494,12 +495,13 @@ def plot_q2_loss_curves_comparison(
             label=f"Best Val (Epoch {best_ep})",
         )
 
+        ax.set_yscale("log")
         ax.set_title(name, fontsize=12, fontweight="bold")
         ax.set_xlabel("Epoch", fontsize=11)
         if idx == 0:
-            ax.set_ylabel("Scaled MSE Loss", fontsize=11)
-        if y_upper is not None:
-            ax.set_ylim(0.0, y_upper)
+            ax.set_ylabel("Scaled MSE Loss (log scale)", fontsize=11)
+        if y_lower is not None and y_upper is not None:
+            ax.set_ylim(y_lower, y_upper)
         ax.legend(loc="upper right", fontsize=9)
         ax.grid(True, linestyle="--", alpha=0.35)
 

@@ -106,6 +106,9 @@ def run_q2_experiments() -> dict[str, object]:
         csv_path=Q2_LSTM_CONFIG["csv_path"],  # type: ignore[arg-type]
         target_col=str(Q2_LSTM_CONFIG["target_col"]),
         recent_hours=int(Q2_LSTM_CONFIG["recent_hours"]),  # type: ignore[arg-type]
+        kaggle_dataset=str(
+            Q2_LSTM_CONFIG.get("kaggle_dataset", "robikscube/hourly-energy-consumption")
+        ),
     )
 
     X_train: np.ndarray = data_bundle["X_train"]  # type: ignore[assignment]

@@ -19,7 +19,10 @@ from configs.config import (
     EPOCHS,
     FIGURES_DIR,
     HIDDEN_DIMS,
+    LAMBDA_L2,
     LEARNING_RATE,
+    MIN_DELTA,
+    PATIENCE,
     TABLES_DIR,
 )
 from src.q1_fnn.data_loader import load_concrete_data
@@ -36,11 +39,6 @@ from utils.plotting import (
 
 SEEDS: list[int] = [42, 0, 1, 2, 3]
 REPRESENTATIVE_SEED: int = 42
-
-# Hyperparameters selected by `python run_q1.py --tune` (Validation MSE only).
-TUNED_LAMBDA_L2: float = 5.0
-TUNED_PATIENCE: int = 300
-TUNED_MIN_DELTA: float = 0.0
 
 # Tuning grids
 LAMBDA_GRID: list[float] = [0.0, 0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0]
@@ -204,12 +202,12 @@ def run_experiments(data: dict[str, object], layer_dims: list[int]) -> None:
 
     for exp in EXPERIMENTS:
         use_es = bool(exp["use_es"])
-        lam = TUNED_LAMBDA_L2 if exp["use_l2"] else 0.0
+        lam = LAMBDA_L2 if exp["use_l2"] else 0.0
         label = str(exp["label"])
 
         for seed in SEEDS:
             stopper = (
-                EarlyStopping(patience=TUNED_PATIENCE, min_delta=TUNED_MIN_DELTA)
+                EarlyStopping(patience=PATIENCE, min_delta=MIN_DELTA)
                 if use_es
                 else None
             )
@@ -315,8 +313,8 @@ def main() -> None:
         tune(data, layer_dims)
     else:
         print(
-            f"Tuned: lambda_l2={TUNED_LAMBDA_L2}, patience={TUNED_PATIENCE}, "
-            f"min_delta={TUNED_MIN_DELTA}"
+            f"Tuned: lambda_l2={LAMBDA_L2}, patience={PATIENCE}, "
+            f"min_delta={MIN_DELTA}"
         )
         run_experiments(data, layer_dims)
 
